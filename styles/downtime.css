@@ -1,0 +1,219 @@
+/* Downtime (moved from cpr-hq in T301): the section, its timeline and Past Days (.dt-downtime: PC Life window, the
+ * Downtime window, CPR HQ's sheet, Sam's CPR Sheet), the activity editor and the block dialogs. Class names are
+ * cpr-hq's, so the HQ sheet keeps its look.
+ * Colours: the host's --hq-* (HQ sheet, the skin's mapping), else the skin's --sk-* (PC Life window), else cpr-hq's. */
+
+.application.cpr-hq-downtime, .dt-downtime {
+  --dt-bg: var(--hq-bg, var(--sk-bg, #0f1113));
+  --dt-panel-2: var(--hq-panel-2, var(--sk-panel-2, #1e2226));
+  --dt-line: var(--hq-line, var(--sk-line, #2c3238));
+  --dt-fg: var(--hq-fg, var(--sk-fg, #e9e6dd));
+  --dt-muted: var(--hq-muted, var(--sk-muted, #8d9399));
+  --dt-red: var(--hq-red, var(--sk-danger, #e0303f));
+  --dt-orange: var(--hq-orange, var(--sk-alert, #ff7a2f));
+  --dt-yellow: var(--hq-yellow, var(--sk-warn, #f2d024));
+  --dt-cyan: var(--hq-cyan, var(--sk-accent, #31c6d4));
+  --dt-green: var(--hq-green, var(--sk-good, #4fd18b));
+  --dt-radius: var(--radius, var(--sk-radius, 4px));
+}
+
+/* What cpr-hq's window gave the section (its shared components), for hosts without it. */
+.dt-downtime .spacer { flex: 1; }
+.dt-downtime button { width: auto; }
+.dt-downtime .btn-sm { padding: 2px 8px; font-size: 0.78rem; line-height: 1.4; }
+.dt-downtime .btn-primary { border-color: var(--dt-orange); color: var(--dt-orange); }
+.dt-downtime .btn-danger { border-color: var(--dt-red); color: var(--dt-red); }
+.dt-downtime .row-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.dt-downtime .hint { color: var(--dt-muted); font-size: 0.85em; }
+
+/* ---------- Downtime / Lifestyle (window + HQ tab) ---------- */
+.application.cpr-hq-downtime .window-content { background: var(--dt-bg); color: var(--dt-fg); padding: 10px; }
+/* The window's one part scrolls (PARTS scrollable: it keeps its place across redraws). */
+.application.cpr-hq-downtime .downtime-app { flex: 1; min-height: 0; overflow-y: auto; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .lifestyle-panel { display: flex; flex-direction: column; gap: 12px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-section > h3,
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-section .panel-head h3 { margin: 0 0 6px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-section .panel-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-downtime { padding-bottom: 8px; border-bottom: 1px solid var(--dt-line); }
+
+/* ---------- Downtime timeline ---------- */
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-round > p { margin: 0 0 6px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-round-status { color: var(--dt-yellow); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-targets { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-target { flex: none; width: auto; padding: 1px 8px; font-size: 0.8rem; line-height: 1.6; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-target.active { border-color: var(--dt-orange); color: var(--dt-orange); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-target.status-approved i, :is(.application.cpr-hq .window-content, .cpr-pclife) .dt-status.status-approved { color: var(--dt-green); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-target.status-submitted i, :is(.application.cpr-hq .window-content, .cpr-pclife) .dt-status.status-submitted { color: var(--dt-cyan); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-target.status-returned i, :is(.application.cpr-hq .window-content, .cpr-pclife) .dt-status.status-returned { color: var(--dt-orange); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-gm-note { margin: 4px 0; padding: 4px 8px; border-left: 3px solid var(--dt-orange); white-space: pre-line; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-gm-note p { margin: 2px 0 0; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-palette { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 6px 0; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; font-size: 0.78rem; cursor: grab;
+  border: 1px solid var(--act); border-radius: 10px; background: color-mix(in srgb, var(--act) 18%, transparent);
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-chip i { color: var(--act); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-palette-hint { flex-basis: 100%; margin: 0; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-timeline { position: relative; user-select: none; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-hours, :is(.application.cpr-hq .window-content, .cpr-pclife) .dt-row,
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-mini-row { display: grid; grid-template-columns: 130px 1fr; gap: 6px; align-items: center; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-hour-labels { display: grid; grid-template-columns: repeat(8, 1fr); font-size: 0.65rem; color: var(--dt-muted); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-day { font-size: 0.75rem; color: var(--dt-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-row { margin-bottom: 3px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-track {
+  position: relative; height: 26px; border: 1px solid var(--dt-line); border-radius: 2px; background-color: var(--dt-bg);
+  background-image: repeating-linear-gradient(90deg, transparent 0 calc(100% / 24 - 1px), var(--dt-line) calc(100% / 24 - 1px) calc(100% / 24));
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg {
+  position: absolute; top: 2px; bottom: 2px; overflow: hidden; cursor: grab; font-size: 0.7rem; line-height: 20px;
+  background: color-mix(in srgb, var(--act) 55%, #000); border: 1px solid var(--act); border-radius: 3px; color: #fff;
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg:not(.starts) { border-left: none; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg:not(.ends) { border-right: none; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg.locked {
+  cursor: not-allowed; background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--act) 45%, #000) 0 6px, color-mix(in srgb, var(--act) 25%, #000) 6px 12px);
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-timeline.is-readonly .dt-seg { cursor: default; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg.is-dragging { opacity: .3; }
+/* Missing required info: meant to be impossible to overlook. */
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg.missing {
+  z-index: 2; background: repeating-linear-gradient(45deg, #ff1a2e 0 8px, #8a0010 8px 16px); border-color: #fff;
+  outline: 2px solid #ff1a2e; font-weight: 700; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000; animation: dt-missing-pulse 1s ease-in-out infinite alternate;
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg-missing-tag { color: #fff; text-transform: uppercase; }
+@keyframes dt-missing-pulse { from { box-shadow: 0 0 2px 1px #ff1a2e; } to { box-shadow: 0 0 12px 4px #ff1a2e; } }
+@media (prefers-reduced-motion: reduce) { :is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg.missing { animation: none; box-shadow: 0 0 8px 3px #ff1a2e; } }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg-label {
+  display: block; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg-caption { opacity: .8; font-style: italic; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-chip.unavailable { opacity: .45; border-style: dashed; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-chip[draggable="false"] { cursor: not-allowed; }
+/* Drag preview */
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-ghost {
+  position: absolute; top: 1px; bottom: 1px; z-index: 3; pointer-events: none; overflow: visible;
+  background: color-mix(in srgb, var(--act) 35%, transparent); border: 2px dashed var(--dt-green); border-radius: 3px;
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-ghost.invalid { border-color: var(--dt-red); background: rgba(224, 48, 63, .25); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-ghost span {
+  position: absolute; left: 0; bottom: calc(100% + 2px); padding: 0 6px; white-space: nowrap; font-size: 0.7rem; line-height: 16px;
+  background: var(--dt-panel-2); border: 1px solid var(--dt-line); color: var(--dt-fg);
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-handle { position: absolute; top: 0; bottom: 0; width: 6px; cursor: ew-resize; z-index: 1; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-handle.start { left: 0; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-handle.end { right: 0; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-handle:hover { background: rgba(255, 255, 255, .35); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-summary { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-total { font-size: 0.75rem; padding: 0 6px; border-left: 3px solid var(--act, var(--dt-line)); background: var(--dt-panel-2); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-unassigned { border-left-color: var(--dt-muted); color: var(--dt-muted); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-warn { font-size: 0.75rem; color: var(--dt-orange); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-warn.dt-missing { padding: 2px 8px; border-radius: 3px; background: #ff1a2e; color: #fff; font-size: 0.85rem; font-weight: 700; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-notes { margin: 4px 0; padding-left: 18px; font-size: 0.8rem; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-notes span { white-space: pre-line; color: var(--dt-muted); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-round-actions { margin-top: 6px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-past { margin-top: 8px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-past-toggle { cursor: pointer; color: var(--dt-cyan); font-size: 0.85rem; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-past select { margin: 4px 0; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-mini-row { margin: 2px 0; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-mini-track { position: relative; height: 10px; background: var(--dt-bg); border: 1px solid var(--dt-line); }
+/* Hovering a past bar grows it to show its name and comments; clicking opens it. */
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-mini-seg {
+  position: absolute; top: 0; height: 100%; background: var(--act); cursor: pointer; overflow: hidden;
+  transition: height .12s ease, top .12s ease;
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-mini-label {
+  display: none; padding: 0 6px; font-size: 0.7rem; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff;
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-mini-seg:hover {
+  z-index: 2; top: -6px; height: 22px; min-width: min(240px, 60%); width: max-content !important; max-width: 60%;
+  background: color-mix(in srgb, var(--act) 60%, #000); border: 1px solid var(--act); border-radius: 3px;
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-mini-seg:hover .dt-mini-label { display: block; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-mini-caption { opacity: .8; font-style: italic; }
+/* Activity editor */
+.cpr-hq-activities .act-list { display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow-y: auto; padding-right: 4px; }
+.cpr-hq-activities details.act { border: 1px solid var(--hq-line, #444); border-left: 4px solid var(--act); border-radius: 3px; padding: 2px 8px; }
+.cpr-hq-activities details.act > summary { cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.cpr-hq-activities details.act > summary i { color: var(--act); }
+.cpr-hq-activities details.act > summary .act-meta { margin-left: auto; font-size: 0.75rem; opacity: .7; }
+.cpr-hq-activities .act-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 8px; margin: 6px 0; }
+.cpr-hq-activities .act-grid label { display: flex; flex-direction: column; font-size: 0.75rem; gap: 1px; }
+.cpr-hq-activities .act-grid label.wide { grid-column: span 2; }
+.cpr-hq-activities .act-grid label.full { grid-column: 1 / -1; }
+.cpr-hq-activities .act-grid label.check { flex-direction: row; align-items: center; gap: 4px; }
+.cpr-hq-activities .act-grid textarea { min-height: 60px; }
+.cpr-hq-activities fieldset.variant { margin: 4px 0; padding: 2px 6px; }
+.cpr-hq-activities fieldset.variant legend { display: flex; gap: 4px; align-items: center; font-size: 0.8rem; }
+.cpr-hq-activities .act-row-actions { display: flex; gap: 6px; justify-content: flex-end; margin: 4px 0; }
+.cpr-hq-activities .act-row-actions button, .cpr-hq-activities .act-tools button { flex: none; width: auto; }
+.cpr-hq-activities .act-tools { display: flex; gap: 6px; margin-top: 6px; }
+/* Block dialog */
+.cpr-hq-block-dialog .dt-desc { white-space: pre-line; font-size: 0.85rem; margin: 4px 0; }
+.cpr-hq-block-dialog .dt-cost { margin: 4px 0; }
+.cpr-hq-block-dialog .dt-required { color: #ff1a2e; font-weight: 700; }
+/* Dropdowns read as dropdowns before they're opened, in either Foundry theme; an empty required one is red. */
+.application.cpr-hq-block-dialog .window-content select { height: 36px; padding: 0 8px; color-scheme: dark; background-color: #14161c; color: #fff; border: 2px solid #31c6d4; border-radius: 3px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+.application.cpr-hq-block-dialog .window-content select:hover, .application.cpr-hq-block-dialog .window-content select:focus { border-color: #fff; box-shadow: 0 0 6px #31c6d4; }
+.application.cpr-hq-block-dialog .window-content select:has(option[value=""]:checked) { background-color: #a30013; border-color: #ff1a2e; box-shadow: 0 0 6px #ff1a2e; }
+.cpr-hq-block-dialog footer.form-footer { flex-wrap: wrap; }
+.cpr-hq-block-dialog footer.form-footer button { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+#tooltip.cpr-hq-tooltip .dt-tip-warn { color: #ff8a3c; }
+#tooltip.cpr-hq-tooltip .dt-tip-missing { color: #ff5c6c; font-weight: 700; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-pending { color: var(--dt-yellow); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-activities-btn { flex: none; width: auto; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-costs {
+  display: inline-block; min-width: 260px; max-width: 100%; margin: 4px 0; padding: 2px 8px; font-size: 0.8rem;
+  border-left: 3px solid var(--dt-yellow); background: var(--dt-panel-2);
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-costs-head i.fa-coins { color: var(--dt-yellow); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-costs-caret { font-size: 0.65rem; opacity: .6; transition: transform .2s ease; }
+/* grid-template-rows 0fr -> 1fr animates to the content's height. */
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-costs-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s ease; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-costs-body > div { overflow: hidden; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-costs:hover .dt-costs-body,
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-costs:focus-within .dt-costs-body { grid-template-rows: 1fr; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-costs:hover .dt-costs-caret { transform: rotate(180deg); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-cost-line { display: flex; justify-content: space-between; gap: 12px; padding-top: 2px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-apply { margin: 8px 0; padding: 4px 8px; border-left: 3px solid var(--dt-yellow); background: var(--dt-panel-2); font-size: 0.85rem; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-apply h4 { margin: 2px 0; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-apply .hint { margin: 2px 0 6px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-apply-actor { margin: 4px 0 8px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-apply-who small { opacity: .75; margin-left: 6px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-apply-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 0; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-apply-name { flex: 1 1 180px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-apply-name small { opacity: .75; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-apply-row input[data-apply-value] { flex: none; width: 64px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-apply-row label { flex: none; display: inline-flex; align-items: center; gap: 3px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-apply-row button { flex: none; width: auto; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-apply-results { margin: 4px 0; font-size: 0.8rem; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-apply-results ul { margin: 2px 0 0 16px; padding: 0; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-costs .hint { margin: 2px 0 0; }
+.cpr-hq-block-dialog .dt-variants { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.cpr-hq-block-dialog .dt-variant {
+  display: grid; grid-template-columns: 1fr auto; gap: 0 8px; text-align: left; line-height: 1.3; padding: 4px 8px; height: auto;
+  border-left: 4px solid var(--act);
+}
+.cpr-hq-block-dialog .dt-variant small { grid-column: 1 / -1; opacity: .75; white-space: pre-line; }
+/* Player status banner */
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-banner {
+  display: flex; align-items: center; gap: 12px; margin: 6px 0 8px; padding: 10px 14px;
+  border: 1px solid var(--dt-line); border-left: 4px solid var(--dt-yellow); border-radius: var(--dt-radius); background: var(--dt-panel-2);
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-banner-icon { font-size: 1.6rem; color: var(--dt-yellow); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-banner-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-banner-text strong { font-size: 1.15rem; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-banner-note { margin: 2px 0 0; white-space: pre-line; color: var(--dt-muted); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-banner > button { flex: none; width: auto; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-banner.status-submitted { border-left-color: var(--dt-cyan); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-banner.status-submitted .dt-banner-icon { color: var(--dt-cyan); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-banner.status-approved { border-left-color: var(--dt-green); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-banner.status-approved .dt-banner-icon { color: var(--dt-green); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-banner.status-returned { border-left-color: var(--dt-orange); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-banner.status-returned .dt-banner-icon { color: var(--dt-orange); }
+/* Not enough unassigned time: colourless but still draggable */
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-chip.too-big { filter: grayscale(1); opacity: .7; }
+/* GM palette reordering: where the dragged chip will land */
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-chip.drop-before { box-shadow: -3px 0 0 var(--dt-yellow); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-chip.drop-after { box-shadow: 3px 0 0 var(--dt-yellow); }
+/* Gear Maintenance block: the picked item's upkeep line (gear upkeep and its chat cards are cpr-sam-pclife's). */
+.cpr-hq-block-dialog .dt-upkeep-info .hint { margin: 0.3rem 0 0; }

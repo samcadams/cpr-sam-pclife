@@ -1,0 +1,109 @@
+{{!-- One person or faction toward one character (ReputationEntityApp in scripts/reputation.mjs). GM: everything editable; players: read only. --}}
+<div class="cprlab-rep-window">
+  {{#if missing}}
+    <p class="cprlab-rep-empty">{{localize "PCLIFE.rep.gone"}}</p>
+  {{else}}
+  <header class="cprlab-rep-ident" data-rep-tier="{{tier}}">
+    {{#if gm}}
+      <a class="cprlab-rep-portrait-wrap" data-action="pickImage" data-tooltip="{{localize 'PCLIFE.rep.image'}}"><img class="cprlab-rep-portrait large {{e.kind}}" src="{{img}}" alt=""/></a>
+    {{else}}
+      <img class="cprlab-rep-portrait large {{e.kind}}" src="{{img}}" alt=""/>
+    {{/if}}
+    <div class="cprlab-rep-ident-text">
+      {{#if gm}}
+        <input class="cprlab-rep-name" type="text" data-field="name" value="{{e.name}}" aria-label="{{localize 'PCLIFE.rep.name'}}"/>
+        <div class="cprlab-rep-kind" role="group">
+          <button type="button" data-action="setKind" data-kind="person" class="{{#if (eq e.kind 'person')}}active{{/if}}">{{localize "PCLIFE.rep.kind.person"}}</button>
+          <button type="button" data-action="setKind" data-kind="faction" class="{{#if (eq e.kind 'faction')}}active{{/if}}">{{localize "PCLIFE.rep.kind.faction"}}</button>
+        </div>
+        <input class="cprlab-rep-sub" type="text" data-field="sub" value="{{e.sub}}" placeholder="{{localize 'PCLIFE.rep.subHint'}}"/>
+      {{else}}
+        <strong class="cprlab-rep-name">{{e.name}}</strong>
+        <span class="cprlab-rep-badge">{{kindLabel}}</span>
+        {{#if e.sub}}<small>{{e.sub}}</small>{{/if}}
+      {{/if}}
+      {{#if linked}}
+        {{#if linked.canOpen}}<a class="cprlab-rep-linked" data-action="openLinked"><i class="fa-solid fa-arrow-up-right-from-square"></i> {{linked.name}}</a>{{/if}}
+      {{/if}}
+    </div>
+  </header>
+
+  <section class="cprlab-rep-section">
+    <h4>
+      {{#if e.sync}}{{localize "PCLIFE.rep.standingAll"}}{{else}}{{localize "PCLIFE.rep.standingToward" name=actorName}}{{/if}}
+      <span class="cprlab-rep-standing big" data-rep-tier="{{tier}}">{{label}}</span>
+    </h4>
+    <div class="cprlab-rep-scale">
+      {{#if gm}}<button type="button" class="cprlab-rep-step" data-action="step" data-step="-1" {{#unless canStep.down}}disabled{{/unless}} aria-label="{{localize 'PCLIFE.rep.lower'}}">−</button>{{/if}}
+      <span class="cprlab-rep-segs">
+        {{#each segs}}
+          {{#if ../gm}}
+            <button type="button" class="cprlab-rep-seg {{#if on}}on{{/if}} {{#if current}}current{{/if}}" data-rep-tier="{{tier}}" data-action="setStanding" data-value="{{value}}" aria-label="{{value}}"></button>
+          {{else}}
+            <span class="cprlab-rep-seg {{#if on}}on{{/if}} {{#if current}}current{{/if}}" data-rep-tier="{{tier}}"></span>
+          {{/if}}
+        {{/each}}
+      </span>
+      {{#if gm}}<button type="button" class="cprlab-rep-step" data-action="step" data-step="1" {{#unless canStep.up}}disabled{{/unless}} aria-label="{{localize 'PCLIFE.rep.raise'}}">+</button>{{/if}}
+    </div>
+    {{#if gm}}
+      <div class="cprlab-rep-toggles">
+        <label><input type="checkbox" data-action="toggleSync" {{checked e.sync}}/> {{localize "PCLIFE.rep.sync"}}</label>
+        <label><input type="checkbox" data-action="toggleHidden" {{checked (not hidden)}}/> {{#if e.sync}}{{localize "PCLIFE.rep.shownAll"}}{{else}}{{localize "PCLIFE.rep.shownTo" name=actorName}}{{/if}}</label>
+      </div>
+    {{/if}}
+  </section>
+
+  {{#if gm}}
+    {{#unless e.sync}}
+      <section class="cprlab-rep-section">
+        <h4>{{localize "PCLIFE.rep.otherPCs"}}
+          {{#if missingPCs}}<a class="cprlab-pill" data-action="addOthers"><i class="fa-solid fa-plus"></i> {{localize "PCLIFE.rep.addOthers"}}</a>{{/if}}
+        </h4>
+        {{#each others}}
+          <div class="cprlab-rep-other" data-actor-id="{{id}}">
+            <span class="cprlab-rep-other-name">{{name}}</span>
+            <button type="button" class="cprlab-rep-step" data-action="setOther" data-step="-1" aria-label="{{localize 'PCLIFE.rep.lower'}}">−</button>
+            <span class="cprlab-rep-standing" data-rep-tier="{{tier}}">{{label}}</span>
+            <button type="button" class="cprlab-rep-step" data-action="setOther" data-step="1" aria-label="{{localize 'PCLIFE.rep.raise'}}">+</button>
+            <a class="cprlab-rep-eye {{#if hidden}}off{{/if}}" data-action="toggleHidden"
+               data-tooltip="{{#if hidden}}{{localize 'PCLIFE.rep.hiddenTip'}}{{else}}{{localize 'PCLIFE.rep.shownTip'}}{{/if}}">
+              <i class="fa-solid {{#if hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></a>
+          </div>
+        {{else}}
+          <p class="cprlab-rep-empty">{{localize "PCLIFE.rep.onlyHere"}}</p>
+        {{/each}}
+      </section>
+    {{/unless}}
+  {{/if}}
+
+  <section class="cprlab-rep-section">
+    <h4>{{localize "PCLIFE.rep.note"}}</h4>
+    {{#if gm}}
+      <textarea data-field="note" rows="2" placeholder="{{localize 'PCLIFE.rep.noteHint'}}">{{e.note}}</textarea>
+      <h4 class="gm-only">{{localize "PCLIFE.rep.gmNote"}}</h4>
+      <textarea class="gm-only" data-field="gmNote" rows="2">{{e.gmNote}}</textarea>
+    {{else}}
+      <p class="cprlab-rep-note">{{#if e.note}}{{e.note}}{{else}}—{{/if}}</p>
+    {{/if}}
+  </section>
+
+  {{#if log.length}}
+    <section class="cprlab-rep-section">
+      <h4>{{localize "PCLIFE.rep.history"}}</h4>
+      <ol class="cprlab-rep-log">
+        {{#each log}}
+          <li><time>{{date}}</time> <b>{{who}}</b> {{from}} → <span class="cprlab-rep-standing" data-rep-tier="{{toTier}}">{{to}}</span></li>
+        {{/each}}
+      </ol>
+    </section>
+  {{/if}}
+
+  {{#if gm}}
+    <footer class="cprlab-rep-footer">
+      {{#unless e.sync}}<button type="button" data-action="removeHere"><i class="fa-solid fa-user-minus"></i> {{localize "PCLIFE.rep.removeHere" name=actorName}}</button>{{/unless}}
+      <button type="button" class="danger" data-action="deleteAll"><i class="fa-solid fa-trash"></i> {{localize "PCLIFE.rep.deleteAll"}}</button>
+    </footer>
+  {{/if}}
+  {{/if}}
+</div>

@@ -1,0 +1,12 @@
+{{!-- Lifestyle & Housing: one card per character. The PC Life Lifestyle tab, CPR HQ's Downtime/Lifestyle panel, or any sheet (api.panels.lifestyle, lifestyle/panel.mjs). --}}
+<section class="dt-section dt-lifestyle">
+  <header class="panel-head">
+    <h3><i class="fa-solid fa-house-user"></i> {{localize "PCLIFE.lifestyle.heading"}}</h3>
+    <span class="spacer"></span>
+    {{#if isGM}}
+    <button type="button" class="btn-sm" data-ls-act="managePresets"><i class="fa-solid fa-list"></i> {{localize "PCLIFE.lifestyle.presetsButton"}}</button>
+    <button type="button" class="btn-sm" data-ls-act="billLifestyle" {{#unless cards.length}}disabled{{/unless}}><i class="fa-solid fa-file-invoice-dollar"></i> {{localize "PCLIFE.lifestyle.billButton"}}</button>
+    {{/if}}
+  </header>
+  {{#each cards}}{{> "cpr-sam-pclife.lifestyle-card"}}{{else}}<p class="hint">{{empty}}</p>{{/each}}
+</section>

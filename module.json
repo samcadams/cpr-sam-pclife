@@ -1,0 +1,25 @@
+{
+  "id": "cpr-sam-pclife",
+  "title": "Sam's CPR PC Lifestyle Mechanics",
+  "description": "Life between gigs for Cyberpunk RED characters: Downtime, Lifestyle & Housing, the Tech Workshop, gear upkeep and Reputation. Works on the system character sheet; CPR HQ and Sam's CPR Sheet build on it.",
+  "version": "0.5.0",
+  "license": "LICENSE",
+  "authors": [{ "name": "samsamsamsam" }],
+  "compatibility": { "minimum": "12", "verified": "12", "maximum": "12" },
+  "relationships": {
+    "systems": [{ "id": "cyberpunk-red-core", "type": "system", "compatibility": { "minimum": "v0.92.4" } }],
+    "conflicts": [{
+      "id": "cpr-sheet-skin", "type": "module",
+      "reason": "Sam's CPR Sheet before 0.4.0 has its own copy of Reputation.",
+      "compatibility": { "maximum": "0.3.99" }
+    }, {
+      "id": "cpr-hq", "type": "module",
+      "reason": "CPR HQ before 2.2.0 has its own copy of Downtime, gear upkeep, the Tech Workshop or Lifestyle & Housing.",
+      "compatibility": { "maximum": "2.1.99" }
+    }]
+  },
+  "esmodules": ["scripts/main.mjs"],
+  "socket": true,
+  "styles": ["styles/pclife.css"],
+  "languages": [{ "lang": "en", "name": "English", "path": "lang/en.json" }]
+}

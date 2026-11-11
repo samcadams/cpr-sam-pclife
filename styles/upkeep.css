@@ -1,0 +1,159 @@
+/* Gear upkeep (Breaking Your Stuff; moved from cpr-hq in T301): its chat cards (class names kept from cpr-hq, so old
+ * cards keep their look) and the Upkeep panel (.cpr-pclife-upkeep), coloured through the skin's --sk-* tokens
+ * (pclife.css sets defaults). Tags and state colours match the skin's gear tab and upkeep dialog. */
+
+/* ------------------------------------------------------- Chat cards */
+
+.cpr-hq-upkeep-card {
+  --uk: #8a9bb0;
+  border: 1px solid var(--uk);
+  border-left-width: 4px;
+  border-radius: 4px;
+  padding: 0.35rem 0.5rem;
+  background: color-mix(in srgb, var(--uk) 10%, transparent);
+}
+.cpr-hq-upkeep-card.malfunction { --uk: #e0303f; }
+.cpr-hq-upkeep-card.damaged { --uk: #f28c28; }
+.cpr-hq-upkeep-card.maintained,
+.cpr-hq-upkeep-card.repaired { --uk: #4fd18b; }
+.cpr-hq-upkeep-card.failed { --uk: #d9a43a; }
+.cpr-hq-upkeep-card.destroyed,
+.cpr-hq-upkeep-card.beyond { --uk: #b0303f; }
+.cpr-hq-upkeep-card.fixed { --uk: #4fd18b; }
+.cpr-hq-upkeep-card.inspect { --uk: #4aa3df; }
+.cpr-hq-upkeep-card header {
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--uk);
+}
+.cpr-hq-upkeep-card .who {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.25rem 0;
+}
+.cpr-hq-upkeep-card .who img {
+  width: 28px;
+  height: 28px;
+  border: none;
+  object-fit: contain;
+}
+.cpr-hq-upkeep-card p { margin: 0.2rem 0; }
+.cpr-hq-upkeep-card .why,
+.cpr-hq-upkeep-card .dur { font-size: 0.9em; opacity: 0.8; }
+.cpr-hq-upkeep-card .table { font-size: 0.9em; }
+.cpr-hq-upkeep-card .text { font-weight: 600; }
+.cpr-hq-upkeep-card .uk-penalty {
+  margin-top: 0.3rem;
+  padding-top: 0.3rem;
+  border-top: 1px dashed var(--uk);
+}
+.cpr-hq-upkeep-card .uk-gm {
+  display: flex;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+}
+.cpr-hq-upkeep-card .uk-gm button { flex: 1; line-height: 1.6; font-size: 0.85em; }
+.cpr-hq-upkeep-card .uk-wait { font-size: 0.85em; font-style: italic; opacity: 0.8; }
+.cpr-hq-upkeep-card .uk-wait.done { font-style: normal; font-weight: 600; opacity: 1; }
+.cpr-hq-upkeep-card .uk-inspect .uk-gm { flex-wrap: wrap; }
+.cpr-hq-upkeep-card .uk-inspect .uk-what { flex: 1 0 100%; font-size: 0.9em; }
+/* The malfunction's 1d6, drawn with CPR's own roll-card classes (see diceBlock). */
+.cpr-hq-upkeep-card .uk-dice { margin: 0.3rem 0; }
+
+/* ------------------------------------------------------- Upkeep panel */
+
+.cpr-pclife-upkeep { display: flex; flex-direction: column; gap: 0.5rem; }
+.cpr-pclife-upkeep .uk-show { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.cpr-pclife-upkeep .uk-show-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--sk-line);
+  border-radius: 999px;
+  color: var(--sk-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.cpr-pclife-upkeep .uk-show-pill.active { color: var(--sk-fg); border-color: var(--sk-accent); }
+.cpr-pclife-upkeep .uk-show-pill .uk-count { font-variant-numeric: tabular-nums; color: var(--sk-muted); }
+.cpr-pclife-upkeep .uk-empty { margin: 0; color: var(--sk-muted); font-size: 0.85rem; font-style: italic; }
+
+.cpr-pclife-upkeep .uk-item {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--sk-line);
+  border-radius: var(--sk-radius);
+  background: var(--sk-panel);
+}
+.cpr-pclife-upkeep .uk-item-head { display: flex; align-items: center; gap: 0.6rem; }
+.cpr-pclife-upkeep .uk-item-head img { width: 40px; height: 40px; flex: none; border: none; object-fit: contain; }
+.cpr-pclife-upkeep .uk-item-name { flex: 1 1 auto; min-width: 0; }
+.cpr-pclife-upkeep .uk-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.25rem; }
+.cpr-pclife-upkeep .uk {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--sk-line);
+  border-radius: 2px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+.cpr-pclife-upkeep .uk-warn { color: var(--sk-warn); border-color: var(--sk-warn); }
+.cpr-pclife-upkeep .uk-alert { color: var(--sk-alert); border-color: var(--sk-alert); }
+.cpr-pclife-upkeep .uk-info { color: var(--sk-accent); border-color: var(--sk-accent); }
+.cpr-pclife-upkeep .uk-bad {
+  color: var(--sk-danger);
+  border-color: var(--sk-danger);
+  background: color-mix(in srgb, var(--sk-danger) 14%, transparent);
+}
+.cpr-pclife-upkeep .uk-dead {
+  color: #fff;
+  border-color: var(--sk-danger);
+  background: color-mix(in srgb, var(--sk-danger) 70%, transparent);
+}
+/* GM only: a condition hidden from players. */
+.cpr-pclife-upkeep .uk-hidden { border-style: dashed; opacity: 0.75; }
+
+.cpr-pclife-upkeep .uk-state {
+  display: inline-block;
+  margin-left: 0.3rem;
+  padding: 0 0.4rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.cpr-pclife-upkeep .st-covered,
+.cpr-pclife-upkeep .st-done { color: #4fd18b; }
+.cpr-pclife-upkeep .st-due { color: #c9a227; }
+.cpr-pclife-upkeep .st-neglected { color: #f08a3c; }
+.cpr-pclife-upkeep .st-pending { color: #31a6b4; }
+.cpr-pclife-upkeep .st-damaged,
+.cpr-pclife-upkeep .st-broken { color: #e0303f; }
+.cpr-pclife-upkeep .st-exempt { opacity: 0.7; }
+
+.cpr-pclife-upkeep .uk-lines { margin: 0.4rem 0; padding-left: 1.1rem; font-size: 0.85rem; }
+.cpr-pclife-upkeep .hint { margin: 0.3rem 0; color: var(--sk-muted); font-size: 0.8rem; }
+.cpr-pclife-upkeep .uk-malf {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-left: 4px solid #e0303f;
+  border-radius: 3px;
+  background: rgba(224, 48, 63, 0.12);
+  font-size: 0.85rem;
+}
+.cpr-pclife-upkeep .uk-malf > i { color: #e0303f; margin-top: 0.2rem; }
+.cpr-pclife-upkeep .uk-buttons,
+.cpr-pclife-upkeep .uk-cond { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.4rem; }
+.cpr-pclife-upkeep .uk-buttons button,
+.cpr-pclife-upkeep .uk-cond button { flex: 1 1 auto; width: auto; white-space: nowrap; font-size: 0.8rem; line-height: 1.8; }
+.cpr-pclife-upkeep .uk-buttons button.primary { font-weight: bold; }
+.cpr-pclife-upkeep .uk-cond { padding-top: 0.4rem; border-top: 1px dashed var(--sk-line); }
+.cpr-pclife-upkeep .uk-cond .lbl { flex: 1 0 100%; color: var(--sk-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.cpr-pclife-upkeep .uk-cond button.active { border-color: #e0303f; box-shadow: 0 0 0 1px #e0303f inset; font-weight: bold; }
+.cpr-pclife-upkeep .uk-hide { flex: 1 0 100%; display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; }

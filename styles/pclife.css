@@ -1,0 +1,75 @@
+@import url("reputation.css");
+@import url("upkeep.css");
+@import url("workshop.css");
+@import url("lifestyle.css");
+@import url("downtime.css");
+
+/*
+ * Sam's CPR PC Lifestyle Mechanics
+ *
+ * pclife's windows (.application.cpr-pclife) and panels are coloured through the --sk-* tokens of Sam's CPR
+ * Sheet, so they follow its themes. With the skin active the window carries its cprskin-theme-* class
+ * (theme.mjs); without it, these defaults (the skin's HQ theme, matching cpr-hq) apply.
+ */
+
+.application.cpr-pclife:not(.cprskin) {
+  --sk-bg: #0f1113;
+  --sk-panel: #171a1d;
+  --sk-panel-2: #1e2226;
+  --sk-row-alt: #1b1e22;
+  --sk-line: #2c3238;
+  --sk-frame: #2c3238;
+  --sk-fg: #e9e6dd;
+  --sk-muted: #8d9399;
+  --sk-accent: #31c6d4;
+  --sk-accent-fg: #0f1113;
+  --sk-accent-2: #2c3238;
+  --sk-header-bg: #1e2226;
+  --sk-header-fg: #8d9399;
+  --sk-pill-bg: #1e2226;
+  --sk-pill-fg: #31c6d4;
+  --sk-danger: #e0303f;
+  --sk-good: #4fd18b;
+  --sk-warn: #e8c547;
+  --sk-alert: #f08a3c;
+  --sk-radius: 4px;
+  color-scheme: dark;
+}
+
+/* The system colours every link in an .application red (html[data-cpr-theme] .application a); the sheet's
+   (AppV1) links inherit. Same weight as the system's rule, so pclife's own link rules still win. */
+html .application.cpr-pclife a { color: inherit; }
+
+/* ------------------------------------------------------- PC Life window */
+
+.application.cpr-pclife-window .window-content { padding: 0; }
+.application.cpr-pclife-window .cpr-pclife-layout { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.application.cpr-pclife-window .cpr-pclife-tabs {
+  display: flex;
+  flex: none;
+  gap: 0.2rem;
+  padding: 0 0.8rem;
+  border-bottom: 1px solid var(--sk-line);
+  background: var(--sk-panel);
+}
+.application.cpr-pclife-window .cpr-pclife-tab {
+  padding: 0.45rem 0.7rem 0.35rem;
+  border-bottom: 2px solid transparent;
+  color: var(--sk-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.application.cpr-pclife-window .cpr-pclife-tab:hover { color: var(--sk-fg); }
+.application.cpr-pclife-window .cpr-pclife-tab.active { color: var(--sk-accent); border-bottom-color: var(--sk-accent); }
+.application.cpr-pclife-window .cpr-pclife-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.7rem 0.8rem;
+  container-type: inline-size;
+}
+.application.cpr-pclife-window .cpr-pclife-empty { color: var(--sk-muted); font-style: italic; }
+/* The Rep block's own buttons (the skin styles its pills on the sheet). */
+.application.cpr-pclife .cprlab-rep-head .cprlab-pill { margin-left: 0; }

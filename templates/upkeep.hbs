@@ -1,0 +1,39 @@
+{{!-- The Upkeep panel (scripts/upkeep-panel.mjs): tracked gear needing attention (or all of it), one card per item. --}}
+<div class="cpr-pclife-upkeep">
+  <nav class="uk-show">
+    <a class="uk-show-pill {{#unless all}}active{{/unless}}" data-uk-show="attention"><i class="fa-solid fa-toolbox"></i> {{localize "PCLIFE.upkeep.panel.attention"}} <span class="uk-count">{{attention}}</span></a>
+    <a class="uk-show-pill {{#if all}}active{{/if}}" data-uk-show="all"><i class="fa-solid fa-list"></i> {{localize "PCLIFE.upkeep.panel.all"}} <span class="uk-count">{{total}}</span></a>
+  </nav>
+  {{#if empty}}<p class="uk-empty">{{empty}}</p>{{/if}}
+  {{#each rows}}
+    <article class="uk-item" data-item-id="{{id}}">
+      <header class="uk-item-head">
+        <img src="{{img}}" alt="">
+        <div class="uk-item-name">
+          <strong>{{name}}</strong>
+          <span class="uk-state st-{{state}}">{{label}}</span>{{#if condition}} <span class="uk-state st-damaged">{{condition}}</span>{{/if}}
+        </div>
+        <div class="uk-tags">
+          {{#each tags}}<span class="{{cls}}"><i class="{{icon}}"></i> {{label}}</span>{{/each}}
+        </div>
+      </header>
+      <ul class="uk-lines">{{#each lines}}<li>{{this}}</li>{{/each}}</ul>
+      {{#if malfunction}}
+        <div class="uk-malf"><i class="fa-solid fa-triangle-exclamation"></i><div><strong>{{malfunction.title}}</strong> {{malfunction.text}}</div></div>
+      {{/if}}
+      {{#if hint}}<p class="hint">{{hint}}</p>{{/if}}
+      {{#if conditions}}
+        <div class="uk-cond">
+          <span class="lbl">{{localize "PCLIFE.upkeep.panel.condition"}}</span>
+          {{#each conditions}}<button type="button" data-uk="cond" data-cond="{{value}}" class="{{#if active}}active{{/if}}"><i class="{{icon}}"></i> {{label}}</button>{{/each}}
+          <label class="uk-hide" data-tooltip="{{localize "PCLIFE.upkeep.panel.hideHint"}}"><input type="checkbox" data-uk-hide {{#if hidden}}checked{{/if}}> <i class="fa-solid fa-eye-slash"></i> {{localize "PCLIFE.upkeep.panel.hide"}}</label>
+        </div>
+      {{/if}}
+      {{#if actions.length}}
+        <div class="uk-buttons">
+          {{#each actions}}<button type="button" data-uk="{{action}}" class="{{cls}}"><i class="{{icon}}"></i> {{label}}</button>{{/each}}
+        </div>
+      {{/if}}
+    </article>
+  {{/each}}
+</div>

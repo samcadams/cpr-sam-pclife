@@ -1,0 +1,15 @@
+{{!-- The PC Life window (scripts/pclife-app.mjs): a tab per panel that applies to this character, the active one below. --}}
+<div class="cpr-pclife-layout">
+  <nav class="cpr-pclife-tabs">
+    {{#each tabs}}
+      <a class="cpr-pclife-tab {{#if active}}active{{/if}}" data-action="tab" data-tab="{{key}}"><i class="{{icon}}"></i> {{label}}</a>
+    {{/each}}
+  </nav>
+  <section class="cpr-pclife-body">
+    {{#if panel}}
+      <div class="cpr-pclife-panel" data-pclife-panel="{{panel.key}}">{{> (lookup panel "partial") panel.context}}</div>
+    {{else}}
+      <p class="cpr-pclife-empty">{{localize "PCLIFE.window.empty"}}</p>
+    {{/if}}
+  </section>
+</div>

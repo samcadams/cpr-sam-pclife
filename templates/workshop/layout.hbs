@@ -1,0 +1,69 @@
+{{!-- The Tech and their bank, the bench (with the HQ module's Workshop card beside it, see scripts/workshop/hq.mjs), then projects as rows grouped by what they need next, or the Designs that can be made again. --}}
+{{> "cpr-sam-pclife.ws-profile"}}
+<div class="ws-top">
+  <div class="ws-top-main">
+    <h3><i class="fa-solid fa-hammer"></i> {{localize "PCLIFE.workshop.bench"}}</h3>
+    {{> "cpr-sam-pclife.ws-bench"}}
+  </div>
+  {{#unless inHQ}}{{#if hq}}{{> (lookup hq "partial") hq.context}}{{/if}}{{/unless}}
+</div>
+<div class="ws-list-head">
+  <h3><i class="fa-solid fa-diagram-project"></i> {{localize "PCLIFE.workshop.projects"}}</h3>
+  <button type="button" class="ws-pill {{#if (eq view "active")}}active{{/if}}" data-ws-action="view" data-value="active">{{localize "PCLIFE.workshop.viewActive"}} <small>{{activeCount}}</small></button>
+  <button type="button" class="ws-pill {{#if (eq view "designs")}}active{{/if}}" data-ws-action="view" data-value="designs">{{localize "PCLIFE.workshop.viewDesigns"}} <small>{{designCount}}</small></button>
+  {{#if (eq view "active")}}
+  <span class="ws-pills">
+    {{#each filters}}<button type="button" class="ws-pill {{#if active}}active{{/if}}" data-ws-action="filter" data-value="{{id}}">{{#if icon}}<i class="{{icon}}" style="color: {{color}}"></i> {{/if}}{{label}}</button>{{/each}}
+  </span>
+  {{/if}}
+  <span class="spacer"></span>
+  {{#if owner}}<button type="button" class="btn-primary" data-ws-action="new"><i class="fa-solid fa-plus"></i> {{localize "PCLIFE.workshop.new"}}</button>{{/if}}
+</div>
+{{#if empty}}<p class="hint ws-empty">{{localize "PCLIFE.workshop.emptyProjects"}}</p>{{/if}}
+{{#unless empty}}
+{{#if (eq view "designs")}}
+{{#if designs.length}}
+<div class="ws-rows">{{#each designs}}{{> "cpr-sam-pclife.ws-row"}}{{/each}}</div>
+<p class="hint">{{localize "PCLIFE.workshop.designsHint"}}</p>
+{{else}}
+<p class="hint ws-empty">{{localize "PCLIFE.workshop.emptyDesigns"}}</p>
+{{/if}}
+{{#if finishedWork.length}}
+<div class="ws-group">
+  <h4><i class="fa-solid fa-check"></i> {{localize "PCLIFE.workshop.finishedWork"}} <small>{{finishedWork.length}}</small></h4>
+  <div class="ws-rows">{{#each finishedWork}}{{> "cpr-sam-pclife.ws-row"}}{{/each}}</div>
+</div>
+{{/if}}
+{{else}}
+{{#if activeCount}}
+<div class="ws-rows">
+  <div class="ws-row ws-row-head">
+    <button type="button" class="ws-sort {{#if (eq sort "name")}}active{{/if}}" data-ws-action="sort" data-value="name">{{localize "PCLIFE.workshop.colProject"}}</button>
+    <span>{{localize "PCLIFE.workshop.colStatus"}}</span>
+    <button type="button" class="ws-sort {{#if (eq sort "dv")}}active{{/if}}" data-ws-action="sort" data-value="dv">DV</button>
+    <button type="button" class="ws-sort {{#if (eq sort "chance")}}active{{/if}}" data-ws-action="sort" data-value="chance">{{localize "PCLIFE.workshop.chance"}}</button>
+    <button type="button" class="ws-sort {{#if (eq sort "hours")}}active{{/if}}" data-ws-action="sort" data-value="hours">{{localize "PCLIFE.workshop.colHours"}}</button>
+    <span></span>
+  </div>
+  {{#if sorted}}
+  {{#each sorted}}{{> "cpr-sam-pclife.ws-row"}}{{/each}}
+  {{else}}
+  {{#each groups}}
+  {{#if projects.length}}
+  <h4 class="ws-row-group"><i class="{{icon}}"></i> {{label}} <small>{{projects.length}}</small></h4>
+  {{#each projects}}{{> "cpr-sam-pclife.ws-row" grouped=true}}{{/each}}
+  {{/if}}
+  {{/each}}
+  {{/if}}
+</div>
+{{else}}
+<p class="hint ws-empty">{{localize "PCLIFE.workshop.noActive"}}</p>
+{{/if}}
+{{/if}}
+{{/unless}}
+{{#if log.length}}
+<details class="ws-recent">
+  <summary><i class="fa-solid fa-clock-rotate-left"></i> {{localize "PCLIFE.workshop.recent"}}</summary>
+  <ol class="ws-log">{{#each log}}<li><small>{{date}}</small> {{text}}</li>{{/each}}</ol>
+</details>
+{{/if}}

@@ -1,0 +1,5 @@
+{{!-- Downtime/Lifestyle panel: shared by the Downtime window, the PC Life tab and CPR HQ's Downtime/Lifestyle tab. --}}
+<div class="lifestyle-panel">
+  {{#if downtime}}{{> "cpr-sam-pclife.downtime" downtime}}{{/if}}
+  {{#if housing}}{{> "cpr-sam-pclife.lifestyle" housing}}{{/if}}
+</div>

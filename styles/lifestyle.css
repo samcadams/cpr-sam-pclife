@@ -1,0 +1,110 @@
+/* Lifestyle & Housing (moved from cpr-hq in T301): the section and its cards (.dt-lifestyle: PC Life window, CPR HQ's
+ * Downtime/Lifestyle window and HQ sheet, Sam's CPR Sheet), the presets and template dialogs, and the bill (dialog and
+ * chat card, CPR HQ's rent bill too). Class names are cpr-hq's, so old cards keep their look.
+ * Colours: the host's --hq-* (HQ sheet, the skin's mapping), else the skin's --sk-* (PC Life window), else cpr-hq's. */
+
+.dt-lifestyle {
+  --ls-panel-2: var(--hq-panel-2, var(--sk-panel-2, #1e2226));
+  --ls-line: var(--hq-line, var(--sk-line, #2c3238));
+  --ls-fg: var(--hq-fg, var(--sk-fg, #e9e6dd));
+  --ls-muted: var(--hq-muted, var(--sk-muted, #8d9399));
+  --ls-red: var(--hq-red, var(--sk-danger, #e0303f));
+  --ls-yellow: var(--hq-yellow, var(--sk-warn, #f2d024));
+  --ls-cyan: var(--hq-cyan, var(--sk-accent, #31c6d4));
+  --ls-green: var(--hq-green, var(--sk-good, #4fd18b));
+  --ls-radius: var(--radius, var(--sk-radius, 4px));
+}
+
+/* What cpr-hq's window gave the section (its shared components), for hosts without it. */
+.dt-lifestyle .panel-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.dt-lifestyle .panel-head h3 { margin: 0; border: none; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--ls-muted); display: flex; align-items: center; gap: 6px; text-shadow: none; }
+.dt-lifestyle .spacer { flex: 1; }
+.dt-lifestyle button { width: auto; }
+.dt-lifestyle .btn-sm { padding: 2px 8px; font-size: 0.78rem; line-height: 1.4; }
+.dt-lifestyle .hint { color: var(--ls-muted); font-size: 0.85em; flex: none; }
+
+.dt-lifestyle .ls-card {
+  background: var(--ls-panel-2); border: 1px solid var(--ls-line); border-left: 3px solid var(--ls-cyan);
+  border-radius: var(--ls-radius); padding: 8px 10px; margin-bottom: 8px;
+}
+.dt-lifestyle .ls-card > header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.dt-lifestyle .ls-card > header img { width: 28px; height: 28px; object-fit: cover; border: none; border-radius: 2px; }
+.dt-lifestyle .ls-card > header a { cursor: pointer; }
+.dt-lifestyle .ls-total { font-weight: bold; color: var(--ls-yellow); }
+/* Housing, Lifestyle, Apps and Trauma Team flow into two balanced columns (one when narrow). */
+.dt-lifestyle .ls-grid { columns: 2 260px; column-gap: 12px; }
+.dt-lifestyle .ls-grid > .ls-block { break-inside: avoid; margin-bottom: 12px; }
+.dt-lifestyle .ls-block { display: flex; flex-direction: column; gap: 5px; }
+.dt-lifestyle .ls-block h4 { margin: 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ls-muted); }
+.dt-lifestyle .ls-block h4 small { margin-left: auto; color: var(--ls-fg); text-transform: none; letter-spacing: 0; }
+.dt-lifestyle .ls-block select { width: 100%; }
+.dt-lifestyle .ls-check { display: flex; align-items: center; gap: 6px; color: var(--ls-fg); font-size: 0.85rem; }
+.dt-lifestyle .ls-check input { margin: 0; }
+.dt-lifestyle .ls-uncomfortable { margin-top: 4px; }
+.dt-lifestyle .ls-note { margin: 0; font-size: 0.8rem; color: var(--ls-yellow); }
+.dt-lifestyle .ls-home { margin: 0; color: var(--ls-green); }
+.dt-lifestyle .ls-explain summary { cursor: pointer; font-size: 0.8rem; color: var(--ls-cyan); }
+.dt-lifestyle .ls-explain p { font-size: 0.8rem; color: var(--ls-muted); margin: 4px 0 0; }
+.dt-lifestyle .ls-preset-desc { margin: 0; font-size: 0.8rem; font-style: italic; color: var(--ls-muted); }
+.dt-lifestyle .ls-custom { display: flex; align-items: center; gap: 6px; }
+.dt-lifestyle .ls-custom input[type="text"] { flex: 1; }
+.dt-lifestyle .ls-custom input[type="number"] { width: 80px; flex: none; }
+.cpr-hq-presets .preset-builtin { margin: 0 0 8px; padding-left: 18px; font-size: 0.85rem; }
+.cpr-hq-presets .preset-list { display: flex; flex-direction: column; gap: 6px; max-height: 45vh; overflow-y: auto; }
+.cpr-hq-presets .preset-row { margin: 0; padding: 4px 8px 8px; display: flex; flex-direction: column; gap: 4px; }
+.cpr-hq-presets .preset-line { display: flex; align-items: center; gap: 6px; }
+.cpr-hq-presets .preset-line input[type="number"] { width: 90px; flex: none; }
+.cpr-hq-presets .preset-remove { width: auto; padding: 0 4px; line-height: 1; font-size: 0.7rem; }
+.cpr-hq-presets textarea { resize: vertical; font-family: inherit; }
+/* Foundry gives "form .hint" flex: 0 0 100%, which in a column means full height; the HQ sheet is a form. */
+.dt-lifestyle .ls-block > * { flex: none; }
+.dt-lifestyle .ls-explain-text { white-space: pre-line; }
+/* Black Chrome's Lifestyle breakdown (lifestyle.mjs lifestyleDetails). */
+.dt-lifestyle .ls-bc-list { margin: 4px 0 0; padding: 0; list-style: none; font-size: 0.8rem; color: var(--ls-muted); }
+.dt-lifestyle .ls-bc-list li { margin: 2px 0; line-height: 1.3; }
+.dt-lifestyle .ls-bc-list i { width: 1.1em; color: var(--ls-cyan); text-align: center; }
+/* "Template": opens the template dialog (lifestyle.mjs chooseTemplate). */
+.dt-lifestyle .ls-pick-btn { flex: none; width: auto; white-space: nowrap; padding: 2px 8px; font-size: 0.8rem; line-height: 1.6; color: var(--ls-cyan); }
+.cpr-hq-templates .ls-template-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow-y: auto; }
+.cpr-hq-templates .ls-template { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; height: auto; padding: 6px 10px; text-align: left; line-height: 1.3; }
+.cpr-hq-templates .ls-template-name { font-weight: bold; }
+.cpr-hq-templates .ls-template small { grid-column: 1 / -1; opacity: .75; font-size: 0.8rem; }
+.cpr-hq-templates .ls-template.selected { border-color: var(--color-border-highlight, #ff6400); }
+/* Players read the Lifestyle name and cost; only the GM types them. */
+.dt-lifestyle .ls-custom input[readonly] { background: transparent; border-color: transparent; }
+/* Pets: tiles of portrait (drop target), name, and Lifestyle name/cost with "Choose Template". */
+.dt-lifestyle .ls-pets { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 6px 12px; }
+.dt-lifestyle .ls-pets > :not(.ls-pet) { grid-column: 1 / -1; }
+.dt-lifestyle .ls-pets h4 { display: flex; align-items: center; gap: 6px; }
+.dt-lifestyle .ls-pets h4 .btn-sm { margin-left: auto; width: auto; flex: none; text-transform: none; letter-spacing: 0; }
+.dt-lifestyle .ls-pet { display: flex; gap: 8px; align-items: flex-start; padding: 6px; border: 1px solid var(--ls-line); border-radius: 3px; }
+.dt-lifestyle .ls-pet-img { flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;
+  border: 1px dashed var(--ls-line); border-radius: 3px; color: var(--ls-muted); font-size: 1.2rem; overflow: hidden; }
+.dt-lifestyle .ls-pet-img img { width: 100%; height: 100%; object-fit: cover; border: none; }
+.dt-lifestyle .ls-pet-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.dt-lifestyle .ls-pet-head { display: flex; align-items: center; gap: 6px; }
+.dt-lifestyle .ls-pet-head input { flex: 1; min-width: 0; }
+.dt-lifestyle .ls-pet-head a { flex: none; cursor: pointer; color: var(--ls-muted); }
+.dt-lifestyle .ls-pet-cost { flex: none; font-weight: bold; color: var(--ls-yellow); }
+.dt-lifestyle .ls-pet .ls-custom { flex-wrap: wrap; }
+.dt-lifestyle .ls-pet .ls-custom input[type="text"] { min-width: 8rem; }
+/* Trauma Team (with the Agent module): Covered / Lapsed beside the heading. */
+.dt-lifestyle .ls-trauma h4 { display: flex; align-items: center; gap: 6px; }
+.dt-lifestyle .ls-tt-status { font-weight: bold; }
+.dt-lifestyle .ls-tt-active { color: var(--ls-green); }
+.dt-lifestyle .ls-tt-lapsed { color: var(--ls-red); }
+/* App subscriptions (the Agent's App Store): one line per app, price on the right. */
+.dt-lifestyle .ls-apps-list { list-style: none; margin: 0; padding: 0; }
+.dt-lifestyle .ls-apps-list li { display: flex; align-items: baseline; gap: 6px; padding: 1px 0; }
+.dt-lifestyle .ls-apps-list li > span:first-child { flex: 1; min-width: 0; }
+.dt-lifestyle .ls-apps-list li.lapsed > span { color: var(--ls-muted); text-decoration: line-through; }
+
+/* ---------- Bill (review dialog + chat card) ---------- */
+.cpr-hq-dialog .cpr-hq-bill-table { width: 100%; margin: 6px 0 10px; }
+.cpr-hq-dialog .cpr-hq-bill-table th { text-align: left; font-size: 0.8rem; }
+.cpr-hq-dialog .cpr-hq-bill-table td:first-child { width: 24px; }
+.cpr-hq-dialog .cpr-hq-bill-table input[type="number"] { width: 90px; }
+.cpr-hq-bill h3 { display: flex; gap: 6px; align-items: center; }
+.cpr-hq-bill table { width: 100%; font-size: 0.85rem; }
+.cpr-hq-bill tr.short td { color: #d7263d; }
