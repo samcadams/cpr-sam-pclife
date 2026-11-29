@@ -75,6 +75,31 @@
 }
 :is(.application.cpr-hq .window-content, .cpr-pclife) .dt-timeline.is-readonly .dt-seg { cursor: default; }
 :is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg.is-dragging { opacity: .3; }
+/* T358: hours outside the round's span (greyed, can't be painted) and the live clock. */
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-out {
+  position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none;
+  background: repeating-linear-gradient(135deg, rgba(0, 0, 0, .55) 0 4px, rgba(0, 0, 0, .35) 4px 8px);
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-now {
+  position: absolute; top: -3px; bottom: -3px; z-index: 4; width: 2px; margin-left: -1px; pointer-events: none;
+  background: #ffe14d; box-shadow: 0 0 4px #ffe14d;
+}
+/* T358 §4a Likely Busy: a hatched band behind the bars (takes no hours); bars on it get a soft dashed outline. */
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-likely {
+  position: absolute; top: 0; bottom: 0; overflow: hidden; font-size: 0.65rem; line-height: 24px; color: #ffd24d;
+  background: repeating-linear-gradient(45deg, rgba(217, 164, 0, .35) 0 5px, rgba(217, 164, 0, .1) 5px 10px);
+  border-top: 1px dashed #d9a400; border-bottom: 1px dashed #d9a400;
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-likely.starts { border-left: 1px dashed #d9a400; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-likely.ends { border-right: 1px dashed #d9a400; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-likely-label { display: block; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-likely.clickable { cursor: pointer; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg.likely {
+  background: repeating-linear-gradient(45deg, rgba(217, 164, 0, .6) 0 6px, rgba(217, 164, 0, .25) 6px 12px); border-style: dashed; color: #fff;
+  text-shadow: 1px 1px 0 #000;
+}
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg.maybe { outline: 1px dashed #ffd24d; outline-offset: -1px; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg.maybe .dt-seg-missing-tag { color: #ffd24d; text-transform: none; }
 /* Missing required info: meant to be impossible to overlook. */
 :is(.application.cpr-hq .window-content, .cpr-pclife) .dt-seg.missing {
   z-index: 2; background: repeating-linear-gradient(45deg, #ff1a2e 0 8px, #8a0010 8px 16px); border-color: #fff;
@@ -217,3 +242,12 @@
 :is(.application.cpr-hq .window-content, .cpr-pclife) .dt-chip.drop-after { box-shadow: 3px 0 0 var(--dt-yellow); }
 /* Gear Maintenance block: the picked item's upkeep line (gear upkeep and its chat cards are cpr-sam-pclife's). */
 .cpr-hq-block-dialog .dt-upkeep-info .hint { margin: 0.3rem 0 0; }
+/* T358: the week's span, live-play notices and the week-over alert. */
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-span { font-size: 0.8rem; color: var(--dt-muted); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-span .active { border-color: var(--dt-red); color: var(--dt-red); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-took { list-style: none; margin: 4px 0; padding: 0; font-size: 0.75rem; color: var(--dt-muted); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-took i { color: var(--dt-red); }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-changed { color: #ffe14d; font-size: 0.8rem; }
+:is(.application.cpr-hq .window-content, .cpr-pclife) .dt-week-over {
+  margin: 4px 0; padding: 4px 8px; border: 1px solid var(--dt-red); border-radius: 3px; color: var(--dt-red); font-weight: 700;
+}

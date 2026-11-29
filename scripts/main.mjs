@@ -24,7 +24,7 @@ import { registerHQ as registerLifestyleHQ } from "./lifestyle/hq.mjs";
 import DowntimeApp, {
   downtimeOn, lifeContext, downtimePanelContext, activateLife, renderDowntimeApp, registerDowntime
 } from "./downtime/app.mjs";
-import { initSettled, mergeNewDefaults, downtimeDays, downtimeRoundFor, currentRound, unsettled, daysBehind, DAY } from "./downtime/model.mjs";
+import { initSettled, mergeNewDefaults, downtimeDays, downtimeRoundFor, currentRound, unsettled, daysBehind, roundOver, DAY } from "./downtime/model.mjs";
 import { newDowntimeUI, activateDowntime } from "./downtime/ui.mjs";
 import { holdRender } from "./downtime/timeline.mjs";
 import { registerHQ as registerDowntimeHQ } from "./downtime/hq.mjs";
@@ -167,7 +167,8 @@ Hooks.once("init", () => {
     },
     /**
      * Downtime. `enabled()`: the switch. `days(actor)`: a character's settled downtime by day; `round(actor)`: the open
-     * round as it stands for them (null while switched off). `currentRound()`, `unsettled()`, `daysBehind()`, `DAY`.
+     * round as it stands for them (null while switched off). `currentRound()`, `unsettled()`, `daysBehind()`, `DAY`,
+     * `roundOver(round)` (the clock reached its end: it can be settled).
      * `holdRender(app, options)`: hosts showing a timeline ask it first in render(). For hosts showing many characters
      * (CPR HQ): `newUI()`, `context(actors, {scope, ui})` for the "cpr-sam-pclife.life" partial and
      * `activate(element, ui, rerender, actorsFn)` after each render. `registerHQ(provider)`: see downtime/hq.mjs.
@@ -181,6 +182,7 @@ Hooks.once("init", () => {
       currentRound,
       unsettled,
       daysBehind,
+      roundOver,
       DAY,
       holdRender,
       context: lifeContext,

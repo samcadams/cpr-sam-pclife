@@ -91,7 +91,6 @@ export function lifeContext(actors, { scope = "all", ui } = {}) {
 
 /** Context for the Downtime section alone (the "cpr-sam-pclife.downtime" partial). */
 export function downtimePanelContext(actors, ui) {
-  if ( ui ) ui.participants = () => actors;
   return downtimeContext(actors, ui ?? newDowntimeUI());
 }
 

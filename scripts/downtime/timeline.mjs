@@ -1,4 +1,5 @@
-import { HOURS, activities, activity, blockSpec, blocksFor, availability, dayLabel, isMissing, isMaintenance, reorderActivities } from "./model.mjs";
+import { HOURS, activities, activity, blockSpec, blocksFor, availability, dayLabel, isMissing, isMaintenance, reorderActivities, nowHour } from "./model.mjs";
+import { spanOf, clipBlocks, interruptedIds, fitsSpanAndMission, overlapIds } from "./hours.mjs";
 import { upkeepStatus, needingUpkeep } from "../upkeep.mjs";
 import { hqTrainingSlots } from "./hq.mjs";
 
@@ -7,7 +8,10 @@ import { hqTrainingSlots } from "./hq.mjs";
  * View data is built by `timelineView`; `activateTimeline` wires dragging from the palette, moving and resizing bars
  * (snapping to whole hours, with a live preview), and clicking a bar to edit it. Blocks are absolute hour ranges in the
  * round, so a bar can cross midnight and is drawn as one segment per day it touches.
- * Sleep gives way: placing anything over Sleep trims the Sleep around it.
+ * Sleep gives way: placing anything over Sleep trims the Sleep around it (and In Mission trims Likely Busy, when painting).
+ * Only the round's span (startAt to endAt) can be filled; hours outside it are greyed. In Mission hours hide the plan
+ * under them (clipped when drawn, never rewritten), and a now line marks the live clock (T358). Likely Busy is a
+ * hatched band behind the bars: it takes no hours, and bars on it only get a soft "may be interrupted" tag (§4a).
  */
 
 const loc = key => game.i18n.localize(key);
@@ -30,24 +34,38 @@ export function blockTip(block, spec = blockSpec(block)) {
   return lines.join("<br>");
 }
 
-/** Split blocks into per-day segments for drawing. */
-function segmentsFor(blocks, days, { locked = false } = {}) {
+/**
+ * Split blocks into per-day segments for drawing. With `raw` (the blocks as stored, by id), `blocks` are clipped pieces:
+ * resize handles only show at a piece's edge that is also the stored block's edge.
+ */
+function segmentsFor(blocks, days, { locked = false, raw = null, interrupted = new Set(), maybe = new Map() } = {}) {
   const rows = Array.from({ length: days }, () => []);
   for ( const b of blocks ) {
     const spec = blockSpec(b);
+    const whole = raw?.get(b.id) ?? b;
     let first = true;
     for ( let d = Math.floor(b.start / HOURS); d < days && (d * HOURS) < (b.start + b.length); d++ ) {
       if ( d < 0 ) continue;
       const from = Math.max(b.start, d * HOURS) - (d * HOURS);
       const to = Math.min(b.start + b.length, (d + 1) * HOURS) - (d * HOURS);
       const missing = isMissing(b, spec);
+      const cut = interrupted.has(b.id);
+      const soft = !missing && !cut && maybe.has(b.id);
+      const startsHere = b.start >= d * HOURS;
+      const endsHere = (b.start + b.length) <= (d + 1) * HOURS;
+      const alert = missing
+        ? game.i18n.format("PCLIFE.downtime.missingTip", { what: esc(spec.prompt?.label ?? "") })
+        : (cut ? loc("PCLIFE.downtime.interruptedTip") : null);
       rows[d].push({
         id: b.id, name: spec.variant ? spec.variant.name : spec.name, icon: spec.icon, color: spec.color,
         left: (from / HOURS) * 100, width: ((to - from) / HOURS) * 100,
         label: first, locked, caption: first ? captionOf(b) : "", resizable: !locked && spec.flexible,
-        missing,
-        tip: (missing ? `<span class="dt-tip-missing"><i class="fa-solid fa-circle-exclamation"></i> ${game.i18n.format("PCLIFE.downtime.missingTip", { what: esc(spec.prompt?.label ?? "") })}</span><br>` : "") + blockTip(b, spec),
-        startsHere: b.start >= d * HOURS, endsHere: (b.start + b.length) <= (d + 1) * HOURS
+        missing: missing || cut, maybe: soft, likely: b.activity === "likely",
+        tag: missing ? loc("PCLIFE.downtime.missingTag") : (cut ? loc("PCLIFE.downtime.interruptedTag") : (soft ? loc("PCLIFE.downtime.likely.maybeTag") : "")),
+        tip: (alert ? `<span class="dt-tip-missing"><i class="fa-solid fa-circle-exclamation"></i> ${alert}</span><br>` : "")
+          + (soft ? `<span class="dt-tip-warn"><i class="fa-solid fa-hourglass-half"></i> ${loc("PCLIFE.downtime.likely.maybeTip")}${maybe.get(b.id) ? ` ${esc(maybe.get(b.id))}` : ""}</span><br>` : "") + blockTip(whole, spec),
+        startsHere, endsHere,
+        startHandle: startsHere && (b.start === whole.start), endHandle: endsHere && ((b.start + b.length) === (whole.start + whole.length))
       });
       first = false;
     }
@@ -82,38 +100,66 @@ function paletteTip(def, why) {
  * @param {object[]} options.blocks    Editable blocks
  * @param {object[]} [options.locked]  Fixed blocks drawn underneath (e.g. "In Mission" for a player)
  * @param {boolean} options.editable
- * @param {"schedule"|"mission"} options.mode  Mission mode: the GM paints In Mission only
+ * @param {"schedule"|"paint"} options.mode  Paint: the GM paints In Mission and Likely Busy (both in `blocks`)
+ * @param {boolean} [options.missionEditable] Paint: false greys out the In Mission pill (a character on the party's)
+ * @param {object[]} [options.likely] Likely Busy drawn as a band behind the bars (not under `locked` or painted missions)
  * @param {Actor} [options.actor]      Whose schedule (Role / HQ requirements in the palette)
  * @param {number} [options.free]      Hours free for new activities (unassigned + Sleep, which makes way): activities
  *                                     needing more are shown colourless (still usable)
  */
-export function timelineView(round, { blocks, locked = [], editable, mode, actor = null, free = null }) {
-  const editRows = segmentsFor(blocks, round.days);
-  const lockRows = segmentsFor(locked.map(b => ({ ...b, activity: "mission" })), round.days, { locked: true });
+export function timelineView(round, { blocks, locked = [], likely = [], editable, mode, missionEditable = true, actor = null, free = null }) {
+  const span = spanOf(round);
+  const shown = clipBlocks(blocks, span, locked);
+  const schedule = mode === "schedule";
+  const paint = mode === "paint";
+  const bands = clipBlocks(likely, span, [...locked, ...(paint ? blocks.filter(b => b.activity === "mission") : [])]);
+  const interrupted = schedule ? interruptedIds(clipBlocks(blocks, span), shown, blockSpec) : new Set();
+  // Bars on Likely Busy: id -> the notes of the bands they touch (for the tooltip).
+  const maybe = new Map(schedule ? [...overlapIds(shown, bands)].map(id => [id,
+    [...new Set(bands.filter(l => overlapIds(shown.filter(p => p.id === id), [l]).size).map(l => l.notes).filter(Boolean))].join("; ")]) : []);
+  const editRows = segmentsFor(shown, round.days, { raw: new Map(blocks.map(b => [b.id, b])), interrupted, maybe });
+  const bandRows = segmentsFor(bands.map(b => ({ ...b, activity: "likely" })), round.days, { locked: true });
+  const lockRows = segmentsFor(clipBlocks(locked, span).map(b => ({ ...b, activity: "mission" })), round.days, { locked: true });
+  const now = nowHour(round);
   const palette = [];
-  for ( const def of activities() ) {
-    if ( (mode === "mission") ? (def.id !== "mission") : def.locked ) continue;
-    const check = (mode === "mission") ? { ok: true } : availability(def, actor);
+  for ( const def of paint ? [activity("mission"), activity("likely")] : activities() ) {
+    if ( schedule && def.locked ) continue;
+    const check = schedule ? availability(def, actor)
+      : ((def.id === "mission") && !missionEditable ? { ok: false, reason: loc("PCLIFE.downtime.paintPartyMission") } : { ok: true });
     if ( check.hidden ) continue;
     const needs = totalHours(def);
     const tooBig = (free !== null) && (needs > free);
     palette.push({
       id: def.id, name: def.name, icon: def.icon, color: def.color,
       tip: paletteTip(def, check.ok ? null : check.reason) + (tooBig ? `<br><span class="dt-tip-warn">${game.i18n.format("PCLIFE.downtime.notEnoughTime", { h: needs, free })}</span>` : ""),
-      unavailable: !check.ok, tooBig, draggable: check.ok || game.user.isGM
+      unavailable: !check.ok, tooBig, draggable: check.ok || (schedule && game.user.isGM)
     });
   }
   return {
     editable, mode,
-    reorderable: game.user.isGM && (mode !== "mission"),
+    hint: loc(paint ? "PCLIFE.downtime.paintKindsHint" : "PCLIFE.downtime.paletteHint"),
+    reorderable: game.user.isGM && schedule,
     hours: Array.from({ length: HOURS / 3 }, (_, i) => String(i * 3).padStart(2, "0")),
+    span,
     rows: Array.from({ length: round.days }, (_, d) => ({
-      index: d, label: dayLabel(round.start, d), segments: [...lockRows[d], ...editRows[d]]
+      index: d, label: dayLabel(round.start, d), segments: [...lockRows[d], ...editRows[d]], likely: bandRows[d],
+      out: outside(span, d),
+      now: ((now !== null) && (now >= d * HOURS) && (now < (d + 1) * HOURS)) ? { left: ((now - (d * HOURS)) / HOURS) * 100 } : null
     })),
     palette,
     blocksJSON: JSON.stringify(blocks),
     lockedJSON: JSON.stringify(locked)
   };
+}
+
+/** Greyed stretches of day `d` outside the span, as {left, width} percentages. */
+function outside({ from, to }, d) {
+  const lo = d * HOURS;
+  const hi = lo + HOURS;
+  const out = [];
+  if ( from > lo ) out.push([lo, Math.min(from, hi)]);
+  if ( to < hi ) out.push([Math.max(to, lo), hi]);
+  return out.filter(([a, b]) => b > a).map(([a, b]) => ({ left: ((a - lo) / HOURS) * 100, width: ((b - a) / HOURS) * 100 }));
 }
 
 /* -------------------------------------------- */
@@ -122,29 +168,36 @@ export function timelineView(round, { blocks, locked = [], editable, mode, actor
 
 const overlapping = (a, b) => (a.start < b.start + b.length) && (b.start < a.start + a.length);
 
+/** Blocks trimmed away by candidates instead of blocking them: Sleep, and Likely Busy under In Mission. */
+const givesWay = (b, candidates) => (b.activity === "sleep")
+  || ((b.activity === "likely") && candidates.every(c => c.activity === "mission"));
+
 /**
- * Would these candidate blocks fit? Locked (mission) and non-Sleep blocks block them; Sleep gives way.
+ * Would these candidate blocks fit? Inside the span; non-Sleep blocks block them, Sleep gives way; no new hours under
+ * locked (mission) blocks, though a plan the mission already cut can still be edited (hours.mjs).
  * @returns {{ok: boolean, reason?: string}}
  */
-function checkPlacement(candidates, { blocks, locked, total, ignore = new Set(), minCheck = false }) {
-  if ( !candidates.every(c => (c.start >= 0) && (c.length >= 1) && (c.start + c.length <= total)) ) return { ok: false, reason: loc("PCLIFE.downtime.noRoom") };
+function checkPlacement(candidates, { blocks, locked, span, ignore = new Set(), minCheck = false }) {
+  const ids = new Set(candidates.map(c => c.id));
+  const was = blocks.filter(b => ignore.has(b.id) || ids.has(b.id));
+  const fit = fitsSpanAndMission(candidates, span, locked, was);
+  if ( !fit.ok ) return { ok: false, reason: loc(`PCLIFE.downtime.${fit.reason}`) };
   if ( minCheck ) {
     const short = candidates.find(c => c.length < blockSpec(c).minHours);
     if ( short ) return { ok: false, reason: game.i18n.format("PCLIFE.downtime.tooShort", { h: blockSpec(short).minHours }) };
   }
-  const ids = new Set(candidates.map(c => c.id));
-  const others = [...blocks.filter(b => !ignore.has(b.id) && !ids.has(b.id) && (b.activity !== "sleep")), ...locked];
+  const others = blocks.filter(b => !ignore.has(b.id) && !ids.has(b.id) && !givesWay(b, candidates));
   if ( candidates.some(c => others.some(b => overlapping(c, b))) ) return { ok: false, reason: loc("PCLIFE.downtime.overlap") };
   return { ok: true };
 }
 
-/** The block list with candidates placed (replacing `ignore`d blocks) and any Sleep under them trimmed. */
+/** The block list with candidates placed (replacing `ignore`d blocks) and what gives way under them trimmed. */
 function applyPlacement(candidates, { blocks, ignore = new Set() }) {
   const ids = new Set(candidates.map(c => c.id));
   const out = [];
   for ( const b of blocks ) {
     if ( ignore.has(b.id) || ids.has(b.id) ) continue;
-    if ( (b.activity !== "sleep") || !candidates.some(c => overlapping(c, b)) ) {
+    if ( !givesWay(b, candidates) || !candidates.some(c => overlapping(c, b)) ) {
       out.push(b);
       continue;
     }
@@ -215,8 +268,8 @@ export function activateTimeline(root, { save, edit }) {
   const locked = JSON.parse(timeline.dataset.locked || "[]");
   const tracks = [...timeline.querySelectorAll(".dt-track")];
   const days = tracks.length;
-  const total = days * HOURS;
-  const rules = extra => ({ blocks, locked, total, ...extra });
+  const span = { from: Number(timeline.dataset.from), to: Number(timeline.dataset.to) };
+  const rules = extra => ({ blocks, locked, span, ...extra });
   const commit = async next => {
     blocks = next;
     await save(next);
@@ -419,7 +472,7 @@ export function activateTimeline(root, { save, edit }) {
       for ( let d = 0; d < days; d++ ) {
         const copy = { ...block, id: foundry.utils.randomID(), start: (d * HOURS) + hourOfDay, group: undefined };
         if ( copy.start === block.start ) continue;
-        if ( !checkPlacement([copy], { blocks: next, locked, total }).ok ) continue;
+        if ( !checkPlacement([copy], { blocks: next, locked, span }).ok ) continue;
         next = applyPlacement([copy], { blocks: next });
         n++;
       }

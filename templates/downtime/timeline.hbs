@@ -6,24 +6,30 @@
     <span class="dt-chip {{#if unavailable}}unavailable{{/if}} {{#if tooBig}}too-big{{/if}}" draggable="{{draggable}}" data-activity="{{id}}" style="--act: {{color}}"
           data-tooltip="{{tip}}" data-tooltip-class="cpr-hq-tooltip"><i class="{{icon}}"></i> {{name}}</span>
     {{/each}}
-    <span class="hint dt-palette-hint">{{localize "PCLIFE.downtime.paletteHint"}}</span>
+    <span class="hint dt-palette-hint">{{hint}}</span>
   </div>
   {{/if}}
   <div class="dt-timeline {{#unless editable}}is-readonly{{/unless}}" data-editable="{{editable}}" data-mode="{{mode}}" data-target="{{target}}"
-       data-blocks="{{blocksJSON}}" data-locked="{{lockedJSON}}">
+       data-blocks="{{blocksJSON}}" data-locked="{{lockedJSON}}" data-from="{{span.from}}" data-to="{{span.to}}">
     <div class="dt-hours"><span></span><div class="dt-hour-labels">{{#each hours}}<span>{{this}}</span>{{/each}}</div></div>
     {{#each rows}}
     <div class="dt-row">
       <span class="dt-day">{{label}}</span>
       <div class="dt-track" data-day="{{index}}">
+        {{#each out}}<div class="dt-out" style="left: {{left}}%; width: {{width}}%"></div>{{/each}}
+        {{#each likely}}
+        <div class="dt-likely {{#if startsHere}}starts{{/if}} {{#if endsHere}}ends{{/if}}" data-id="{{id}}" style="left: {{left}}%; width: {{width}}%"
+             data-tooltip="{{tip}}" data-tooltip-class="cpr-hq-tooltip">{{#if label}}<span class="dt-likely-label"><i class="{{icon}}"></i> {{name}}{{#if caption}} · {{caption}}{{/if}}</span>{{/if}}</div>
+        {{/each}}
         {{#each segments}}
-        <div class="dt-seg {{#if locked}}locked{{/if}} {{#if startsHere}}starts{{/if}} {{#if endsHere}}ends{{/if}} {{#if missing}}missing{{/if}}" data-id="{{id}}"
+        <div class="dt-seg {{#if locked}}locked{{/if}} {{#if startsHere}}starts{{/if}} {{#if endsHere}}ends{{/if}} {{#if missing}}missing{{/if}} {{#if maybe}}maybe{{/if}} {{#if likely}}likely{{/if}}" data-id="{{id}}"
              style="left: {{left}}%; width: {{width}}%; --act: {{color}}" data-tooltip="{{tip}}" data-tooltip-class="cpr-hq-tooltip">
-          {{#if resizable}}{{#if ../../editable}}{{#if startsHere}}<span class="dt-handle start" data-handle="start"></span>{{/if}}{{/if}}{{/if}}
-          {{#if label}}<span class="dt-seg-label"><i class="{{icon}}"></i> {{name}}{{#if caption}}<span class="dt-seg-caption"> · {{caption}}</span>{{/if}}{{#if missing}} <i class="fa-solid fa-circle-exclamation"></i> <span class="dt-seg-missing-tag">{{localize "PCLIFE.downtime.missingTag"}}</span>{{/if}}</span>{{/if}}
-          {{#if resizable}}{{#if ../../editable}}{{#if endsHere}}<span class="dt-handle end" data-handle="end"></span>{{/if}}{{/if}}{{/if}}
+          {{#if resizable}}{{#if ../../editable}}{{#if startHandle}}<span class="dt-handle start" data-handle="start"></span>{{/if}}{{/if}}{{/if}}
+          {{#if label}}<span class="dt-seg-label"><i class="{{icon}}"></i> {{name}}{{#if caption}}<span class="dt-seg-caption"> · {{caption}}</span>{{/if}}{{#if tag}} <i class="fa-solid fa-circle-exclamation"></i> <span class="dt-seg-missing-tag">{{tag}}</span>{{/if}}</span>{{/if}}
+          {{#if resizable}}{{#if ../../editable}}{{#if endHandle}}<span class="dt-handle end" data-handle="end"></span>{{/if}}{{/if}}{{/if}}
         </div>
         {{/each}}
+        {{#with now}}<div class="dt-now" style="left: {{left}}%"></div>{{/with}}
       </div>
     </div>
     {{/each}}

@@ -2,24 +2,31 @@ import { MODULE_ID, rule, parseSleep } from "../rules.mjs";
 import { calendarActive, currentTimestamp, dateLabelAt, actorRoles } from "../helpers.mjs";
 import { upkeepStatus, allotTime } from "../upkeep.mjs";
 import { isTech, bankDowntime } from "../workshop/model.mjs";
-import { setBadSleep } from "../lifestyle/lifestyle.mjs";
+import { setBadSleep, lifestyleActors } from "../lifestyle/lifestyle.mjs";
 import { hqRequirement, hqSettledFloor } from "./hq.mjs";
+import { spanOf, clipBlocks, takenStretches, interruptedIds, cutBlocks, dropBefore } from "./hours.mjs";
+
+export { spanOf, clipBlocks };
 
 /**
- * Downtime (moved from cpr-hq, T301): players schedule what their characters do, hour by hour, for the in-game days
- * that have passed since the last settled date. World-wide, independent of any HQ.
+ * Downtime (moved from cpr-hq, T301): players schedule what their characters do, hour by hour, from the last settled
+ * point up to an end the GM picks, past or future (T358: a week can be filled while live play goes on). World-wide,
+ * independent of any HQ.
  *
- *  1. Simple Calendar moves forward: the days since `settled` are unsettled.
- *  2. The GM starts a round for those days and blocks out "In Mission" hours (whole party, or per character).
- *  3. The GM releases the round; each player fills their character's remaining hours and submits.
- *  4. The GM reviews each schedule (approve or return with a note), then settles the round: schedules go to each
- *     character's history, `settled` moves forward, and an HQ module gets the time (cpr-sam-pclife.downtimeSettled).
+ *  1. The GM opens downtime from the settled point (`startAt`) to a chosen hour (`endAt`), and blocks out "In
+ *     Mission" hours (whole party, or per character), before release or while it's open (live scenes).
+ *  2. The GM releases the round; each player fills their character's hours and submits. Mission hours always win:
+ *     the plan under them is clipped when read, never rewritten (hours.mjs).
+ *  3. Once the clock reaches the end, the GM reviews each schedule (approve or return with a note) and settles:
+ *     schedules go to each character's history, `settled` moves to `endAt`, and an HQ module gets the time
+ *     (cpr-sam-pclife.downtimeSettled).
  *
  * Storage:
  *  - world settings: `downtimeSettled` (SC timestamp), `downtimeRound` (the open round), `downtimeActivities`.
  *  - per character (owner-editable): flags.cpr-sam-pclife.downtime {roundId, status, blocks, note}, flags.cpr-sam-pclife.downtimeHistory.
  * A block is a range of absolute hours inside the round: {id, activity, start, length, group?, notes?}. Hour 0 is
- * midnight of the round's first day, so a block can cross midnight (e.g. sleep 22:00-06:00).
+ * midnight of the round's first day (`start`), so a block can cross midnight (e.g. sleep 22:00-06:00). `days` counts
+ * the day rows; only the hours from `startAt` to `endAt` (spanOf) can be filled.
  */
 
 export const DAY = 86400;
@@ -171,8 +178,15 @@ export function activities() {
 }
 
 export function activity(id) {
+  if ( id === LIKELY.id ) return { ...LIKELY, name: game.i18n.localize("PCLIFE.downtime.likely.name") };
   return activities().find(a => a.id === id) ?? null;
 }
+
+/**
+ * Likely Busy (T358 §4a): hours the GM expects a gig may take. Not an activity (never in a palette or the editor):
+ * the GM paints it in mission mode, players schedule on it and see its note; it takes no hours.
+ */
+const LIKELY = { id: "likely", name: "Likely Busy", icon: "fa-solid fa-hourglass-half", color: "#d9a400", hours: 1, minHours: 1, flexible: true, locked: true };
 
 /**
  * What a block is, with its variant applied: {id, name, fullName, icon, color, hours, minHours, cost, countsAsSleep,
@@ -306,25 +320,37 @@ export function dayStart(timestamp) {
   return timestamp - (((timestamp % DAY) + DAY) % DAY);
 }
 
-/** Last settled timestamp (midnight). Null until first set. */
+/** Last settled timestamp (a whole hour; midnight before T358). Null until first set. */
 export function settledAt() {
   const value = game.settings.get(MODULE_ID, SETTLED);
   return Number.isFinite(value) ? value : null;
 }
 
-/**
- * Time since the last settled date: `seconds` (any amount, shown as "not applied") and whole `days` (what a round
- * can cover), from `start`.
- */
+/** Time since the last settled point, from `start`: `seconds` (shown as "not applied"), whole `hours` and `days`. */
 export function unsettled() {
   const now = currentTimestamp();
   const settled = settledAt();
-  if ( !calendarActive() || !Number.isFinite(now) || (settled === null) ) return { days: 0, seconds: 0, start: settled };
-  return {
-    days: Math.max(0, Math.floor((dayStart(now) - settled) / DAY)),
-    seconds: Math.max(0, now - settled),
-    start: settled
-  };
+  if ( !calendarActive() || !Number.isFinite(now) || (settled === null) ) return { days: 0, hours: 0, seconds: 0, start: settled };
+  const seconds = Math.max(0, now - settled);
+  return { days: Math.floor(seconds / DAY), hours: Math.floor(seconds / 3600), seconds, start: settled };
+}
+
+/** A round's first and last moment as timestamps (rounds opened before T358: whole days). */
+export function roundBounds(round) {
+  const { from, to } = spanOf(round);
+  return { startAt: round.start + (from * 3600), endAt: round.start + (to * 3600) };
+}
+
+/** Has the clock reached the round's end (it can be settled)? */
+export function roundOver(round) {
+  const now = currentTimestamp();
+  return calendarActive() && Number.isFinite(now) && (now >= roundBounds(round).endAt);
+}
+
+/** The live clock in round hours (fractional), or null without Simple Calendar. */
+export function nowHour(round) {
+  const now = currentTimestamp();
+  return (calendarActive() && Number.isFinite(now)) ? (now - round.start) / 3600 : null;
 }
 
 /**
@@ -346,7 +372,7 @@ export function daysBehind() {
   const now = currentTimestamp();
   const settled = settledAt();
   if ( !calendarActive() || !Number.isFinite(now) || (settled === null) ) return 0;
-  return Math.max(0, Math.ceil((settled - dayStart(now)) / DAY));
+  return Math.max(0, Math.ceil((settled - now) / DAY));
 }
 
 /**
@@ -360,15 +386,23 @@ export async function shiftDates(days, { calendar = false } = {}) {
   const settled = settledAt();
   if ( settled !== null ) await game.settings.set(MODULE_ID, SETTLED, settled + seconds);
   const round = currentRound();
-  if ( round ) await saveRound({ ...round, start: round.start + seconds });
+  if ( round ) await saveRound(shifted(round, seconds));
   for ( const actor of game.actors ) {
     const history = actor.getFlag(MODULE_ID, HISTORY_FLAG);
     if ( !history?.length ) continue;
-    await actor.update({ [`flags.${MODULE_ID}.${HISTORY_FLAG}`]: history.map(r => ({ ...r, start: r.start + seconds })) });
+    await actor.update({ [`flags.${MODULE_ID}.${HISTORY_FLAG}`]: history.map(r => shifted(r, seconds)) });
   }
   if ( calendar && calendarActive() ) await SimpleCalendar.api.changeDate({ day: days });
   /** Every downtime date moved by `seconds`: an HQ module shifts its own (unapplied time). */
   Hooks.callAll(`${MODULE_ID}.downtimeShifted`, seconds);
+}
+
+/** A round or history entry moved by `seconds` (its startAt/endAt too, when it has them). */
+function shifted(entry, seconds) {
+  const out = { ...entry, start: entry.start + seconds };
+  if ( Number.isFinite(entry.startAt) ) out.startAt = entry.startAt + seconds;
+  if ( Number.isFinite(entry.endAt) ) out.endAt = entry.endAt + seconds;
+  return out;
 }
 
 /** Date label for day `index` of a round. */
@@ -390,11 +424,36 @@ async function saveRound(round) {
   await game.settings.set(MODULE_ID, ROUND, round);
 }
 
-/** GM: start a round for the unsettled days (planning: only the GM sees it while blocking out missions). */
-export async function startRound() {
-  const { days, start } = unsettled();
-  if ( !days ) return ui.notifications.warn("PCLIFE.downtime.noDays", { localize: true });
-  await saveRound({ id: foundry.utils.randomID(), start, days, status: "planning", mission: [], missionFor: {} });
+/** Day rows a round from midnight `start` to `endAt` needs. */
+const daysFor = (start, endAt) => Math.max(1, Math.ceil((endAt - start) / DAY));
+
+/** `endAt` on a whole hour of the round, or null when it isn't after `startAt`. */
+function endFor(start, startAt, endAt) {
+  if ( !Number.isFinite(endAt) || (startAt === null) ) return null;
+  const end = start + (Math.round((endAt - start) / 3600) * 3600);
+  return (end > startAt) ? end : null;
+}
+
+/**
+ * GM: open downtime from the settled point up to `endAt` (any hour, past or future; planning: only the GM sees it
+ * while blocking out missions).
+ */
+export async function startRound(endAt) {
+  const startAt = settledAt();
+  const start = (startAt === null) ? null : dayStart(startAt);
+  const end = endFor(start, startAt, endAt);
+  if ( end === null ) return ui.notifications.warn("PCLIFE.downtime.badEnd", { localize: true });
+  await saveRound({ id: foundry.utils.randomID(), start, startAt, endAt: end, days: daysFor(start, end), status: "planning", mission: [], missionFor: {} });
+}
+
+/** GM: move the open round's end. Hours past an earlier end are hidden, not deleted. */
+export async function setRoundEnd(endAt) {
+  const round = currentRound();
+  if ( !round ) return;
+  const { startAt } = roundBounds(round);
+  const end = endFor(round.start, startAt, endAt);
+  if ( end === null ) return ui.notifications.warn("PCLIFE.downtime.badEnd", { localize: true });
+  await markChanged(round, { ...round, startAt, endAt: end, days: daysFor(round.start, end) });
 }
 
 export async function releaseRound() {
@@ -418,7 +477,119 @@ export async function setMission(uuid, blocks) {
   if ( !uuid ) round.mission = blocks;
   else if ( blocks === null ) delete round.missionFor[uuid];
   else round.missionFor[uuid] = blocks;
+  dropLikelyUnderMission(round);
+  await markChanged(currentRound(), round);
+}
+
+/* -------------------------------------------- */
+/*  Likely Busy (T358 §4a)                      */
+/* -------------------------------------------- */
+
+/*
+ * round.likely (party) and round.likelyFor ({uuid: Block[]}) hold {id, activity: "likely", start, length, notes}.
+ * A character's own Likely Busy adds to the party's. It never clips a plan and is never written to history:
+ * the gig happens (In Mission painted over it, or "Make In Mission") or it's dropped.
+ */
+
+/** A character's Likely Busy as stored: the party's plus their own (uuid null: the party's). */
+export function likelyBlocks(round, uuid) {
+  return [...(round.likely ?? []), ...((uuid && round.likelyFor?.[uuid]) ?? [])];
+}
+
+/** A character's Likely Busy as drawn: inside the span and not under their mission hours. */
+export function likelyShown(round, uuid) {
+  return clipBlocks(likelyBlocks(round, uuid), spanOf(round), missionBlocks(round, uuid));
+}
+
+/** GM: replace Likely Busy for the party (uuid null) or one character's own. Players' schedules don't change. */
+export async function setLikely(uuid, blocks) {
+  const round = foundry.utils.deepClone(currentRound());
+  if ( !round ) return;
+  if ( !uuid ) round.likely = blocks;
+  else {
+    round.likelyFor ??= {};
+    if ( blocks?.length ) round.likelyFor[uuid] = blocks;
+    else delete round.likelyFor[uuid];
+  }
   await saveRound(round);
+}
+
+/** Painting In Mission removes the Likely Busy under it, for the party and each character's own. */
+function dropLikelyUnderMission(round) {
+  if ( round.likely?.length ) round.likely = cutBlocks(round.likely, round.mission ?? []);
+  for ( const [uuid, list] of Object.entries(round.likelyFor ?? {}) ) {
+    const left = cutBlocks(list, missionBlocks(round, uuid));
+    if ( left.length ) round.likelyFor[uuid] = left;
+    else delete round.likelyFor[uuid];
+  }
+}
+
+/**
+ * GM: the gig happened. One Likely Busy block (party, or a character's own) becomes In Mission for the same scope,
+ * with its note; a character's becomes their own mission override (the party's plus this).
+ */
+export async function makeMission(uuid, id) {
+  const round = foundry.utils.deepClone(currentRound());
+  if ( !round ) return;
+  const list = uuid ? (round.likelyFor?.[uuid] ?? []) : (round.likely ?? []);
+  const block = list.find(b => b.id === id);
+  if ( !block ) return;
+  const mission = { id: foundry.utils.randomID(), activity: "mission", start: block.start, length: block.length, ...(block.notes ? { notes: block.notes } : {}) };
+  if ( !uuid ) round.mission = [...(round.mission ?? []), mission];
+  else round.missionFor = { ...(round.missionFor ?? {}), [uuid]: [...missionBlocks(round, uuid), mission] };
+  dropLikelyUnderMission(round);
+  await markChanged(currentRound(), round);
+}
+
+/** Likely Busy still on the chart at settle (inside the span, not under a mission): [{uuid|null, block}]. */
+export function likelyLeftovers(round) {
+  const span = spanOf(round);
+  const scopes = [[null, round.likely ?? []], ...Object.entries(round.likelyFor ?? {})];
+  return scopes.flatMap(([uuid, list]) => list
+    .filter(b => clipBlocks([b], span, missionBlocks(round, uuid)).length)
+    .map(block => ({ uuid, block })));
+}
+
+/**
+ * Save a round change (missions, end) and flag every submitted or approved schedule whose hours it changed:
+ * "Changed by live play", until the player submits again or the GM approves.
+ */
+async function markChanged(before, after) {
+  const hit = roundParticipants(before).filter(actor => {
+    const draft = draftFor(actor, before);
+    if ( !["submitted", "approved"].includes(draft.status) || draft.changed ) return false;
+    return JSON.stringify(scheduleBlocks(before, actor)) !== JSON.stringify(scheduleBlocks(after, actor));
+  });
+  await saveRound(after);
+  for ( const actor of hit ) await actor.update({ [`flags.${MODULE_ID}.${DRAFT_FLAG}.changed`]: true });
+}
+
+/** A character's mission hours inside the round's span, as "mission" blocks. */
+export function missionShown(round, uuid) {
+  return clipBlocks(missionBlocks(round, uuid), spanOf(round)).map(b => ({ ...b, activity: "mission" }));
+}
+
+/** A plan as it counts: hours outside the span and under the character's mission removed (nothing is rewritten). */
+export function clippedPlan(round, actor, blocks = draftFor(actor, round).blocks) {
+  return clipBlocks(blocks, spanOf(round), missionBlocks(round, actor?.uuid));
+}
+
+/** Everything a character's round holds, as it counts: mission hours, then their clipped plan. */
+export function scheduleBlocks(round, actor, blocks) {
+  return [...missionShown(round, actor?.uuid), ...clippedPlan(round, actor, blocks)];
+}
+
+/** What the mission took from the plan: [{block, start, length}] (one per stretch), for the "took" notice. */
+export function missionTook(round, actor, blocks = draftFor(actor, round).blocks) {
+  return takenStretches(blocks, spanOf(round), missionBlocks(round, actor?.uuid));
+}
+
+/** Ids of planned blocks the mission cut below their own rules (fixed length, minimum, multi-day): "Interrupted". */
+export function interruptedBlocks(round, actor, blocks = draftFor(actor, round).blocks) {
+  const span = spanOf(round);
+  const mission = missionBlocks(round, actor?.uuid);
+  // Only the mission interrupts: hours hidden by the round's end don't count.
+  return interruptedIds(clipBlocks(blocks, span), clipBlocks(blocks, span, mission), blockSpec);
 }
 
 /* -------------------------------------------- */
@@ -426,24 +597,26 @@ export async function setMission(uuid, blocks) {
 /* -------------------------------------------- */
 
 /**
- * A character's schedule for the open round: {status: "draft"|"submitted"|"approved"|"returned", blocks, note}.
+ * A character's schedule for the open round: {status: "draft"|"submitted"|"approved"|"returned", blocks, note,
+ * changed (live play changed its hours after it was submitted)}.
  * Until it's first saved, it starts with the table's default sleep (22:00-06:00) around their mission hours.
  */
 export function draftFor(actor, round = currentRound()) {
   const flag = actor.getFlag(MODULE_ID, DRAFT_FLAG);
-  if ( !round ) return { status: "draft", blocks: [], note: "" };
-  if ( flag?.roundId !== round.id ) return { status: "draft", blocks: defaultSleep(round, missionBlocks(round, actor.uuid)), note: "" };
-  return { status: flag.status ?? "draft", blocks: flag.blocks ?? [], note: flag.note ?? "" };
+  if ( !round ) return { status: "draft", blocks: [], note: "", changed: false };
+  if ( flag?.roundId !== round.id ) return { status: "draft", blocks: defaultSleep(round, missionBlocks(round, actor.uuid)), note: "", changed: false };
+  return { status: flag.status ?? "draft", blocks: flag.blocks ?? [], note: flag.note ?? "", changed: !!flag.changed };
 }
 
-/** The table's default sleep (22:00-06:00) every night of the round, minus mission hours. */
+/** The table's default sleep (22:00-06:00) every night of the round, inside its span, minus mission hours. */
 export function defaultSleep(round, mission = []) {
   const { from, hours: length } = parseSleep(rule("defaultSleep"));
+  const span = spanOf(round);
   const total = round.days * HOURS;
   const free = coverage(total, mission).map(c => !c);
   const hours = new Array(total).fill(false);
   for ( let night = -1; night < round.days; night++ ) {
-    for ( let h = (night * HOURS) + from; h < (night * HOURS) + from + length; h++ ) if ( (h >= 0) && (h < total) && free[h] ) hours[h] = true;
+    for ( let h = (night * HOURS) + from; h < (night * HOURS) + from + length; h++ ) if ( (h >= span.from) && (h < span.to) && (h < total) && free[h] ) hours[h] = true;
   }
   return runs(hours).map(([start, length]) => ({ id: foundry.utils.randomID(), activity: "sleep", start, length }));
 }
@@ -467,22 +640,29 @@ function runs(flags) {
   return out;
 }
 
-/** Freetime blocks for every unassigned stretch. */
+/** Which hours of the round's span these blocks leave open (true = open). */
+function openHours(round, blocks) {
+  const { from, to } = spanOf(round);
+  return coverage(round.days * HOURS, blocks).map((c, h) => !c && (h >= from) && (h < to));
+}
+
+/** Freetime blocks for every unassigned stretch of the span. */
 export function fillGaps(round, blocks, activityId = "freetime") {
-  const covered = coverage(round.days * HOURS, blocks);
-  return runs(covered.map(c => !c)).map(([start, length]) => ({ id: foundry.utils.randomID(), activity: activityId, start, length }));
+  return runs(openHours(round, blocks)).map(([start, length]) => ({ id: foundry.utils.randomID(), activity: activityId, start, length }));
 }
 
 export async function saveDraft(actor, changes) {
   const round = currentRound();
   if ( !round ) return;
   const current = draftFor(actor, round);
-  await actor.update({ [`flags.${MODULE_ID}.${DRAFT_FLAG}`]: { ...current, ...changes, roundId: round.id } });
+  // Submitting, approving or returning answers a "Changed by live play" flag.
+  const changed = ("status" in changes) ? false : current.changed;
+  await actor.update({ [`flags.${MODULE_ID}.${DRAFT_FLAG}`]: { ...current, changed, ...changes, roundId: round.id } });
 }
 
-/** Hours of each day not covered by any block (mission included). */
+/** Hours of the span not covered by any block (mission included). */
 export function unassignedHours(round, blocks) {
-  return coverage(round.days * HOURS, blocks).filter(c => !c).length;
+  return openHours(round, blocks).filter(Boolean).length;
 }
 
 /** Blocks whose activity asks for a detail (product, skill, …) that hasn't been given. One per multi-day group. */
@@ -529,14 +709,15 @@ export function costsOf(round, blocks) {
   return out;
 }
 
-/** Sleep hours per calendar day of the round. */
+/** Sleep hours per calendar day of the round; null for a day the span only partly covers (no minimum there). */
 export function sleepPerDay(round, blocks) {
-  const perDay = new Array(round.days).fill(0);
+  const { from, to } = spanOf(round);
+  const perDay = Array.from({ length: round.days }, (_, d) => (((d * HOURS) >= from) && (((d + 1) * HOURS) <= to)) ? 0 : null);
   for ( const b of blocks ) {
     if ( !blockSpec(b).countsAsSleep ) continue;
     for ( let h = b.start; h < b.start + b.length; h++ ) {
       const day = Math.floor(h / HOURS);
-      if ( day >= 0 && day < round.days ) perDay[day]++;
+      if ( day >= 0 && day < round.days && (perDay[day] !== null) ) perDay[day]++;
     }
   }
   return perDay;
@@ -554,33 +735,93 @@ export function hoursByActivity(blocks) {
 /* -------------------------------------------- */
 
 /**
- * GM: close the round. Every participant's schedule (approved or not, as the GM decided) goes to their history;
- * the settled date moves past the round; Gear Maintenance and Workshop hours are booked; a character who slept less than
+ * Everyone a round covers, whatever view the GM is in: the characters of the full Downtime window, plus any
+ * character with a schedule for this round (also one without a Lifestyle, which that window leaves out).
+ */
+export function roundParticipants(round = currentRound()) {
+  if ( !round ) return [];
+  const drafted = game.actors.filter(a => a.getFlag(MODULE_ID, DRAFT_FLAG)?.roundId === round.id);
+  return [...new Set([...lifestyleActors(), ...drafted])].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * GM: close the round. Every participant's schedule (approved or not, as the GM decided), as it counts (mission hours
+ * win), goes to their history; the settled point moves to the round's end; Gear Maintenance and Workshop hours are booked; a character who slept less than
  * the minimum on the last day wakes up Fatigued.
  */
 export async function settleRound(actors, { applyFatigue }) {
   const round = currentRound();
   if ( !round ) return;
+  await settleHours(round, round, actors, { applyFatigue });
+}
+
+/**
+ * Where "Settle up to now" would cut the open round: the clock rounded down to the hour, or null when that isn't
+ * strictly inside the round (nothing settled yet, or the week is over: settle it whole).
+ */
+export function settleNowAt(round) {
+  const now = currentTimestamp();
+  if ( !round || !calendarActive() || !Number.isFinite(now) ) return null;
+  const cut = round.start + (Math.floor((now - round.start) / 3600) * 3600);
+  const { startAt, endAt } = roundBounds(round);
+  return ((cut > startAt) && (cut < endAt)) ? cut : null;
+}
+
+/**
+ * GM: settle the hours up to the clock and keep the week open after it. The hours from startAt to now settle as a
+ * round of their own (a new id: history, upkeep, Workshop and the downtimeSettled hook, no fatigue since the day isn't
+ * over). The open round then starts at now: settled whole days drop off, and every plan, mission and Likely Busy loses
+ * the settled hours. Each schedule keeps its status.
+ */
+export async function settleToNow(actors) {
+  const round = currentRound();
+  const cut = settleNowAt(round);
+  if ( cut === null ) return ui.notifications.warn("PCLIFE.downtime.nothingToSettle", { localize: true });
+  const piece = { ...round, id: foundry.utils.randomID(), endAt: cut, days: daysFor(round.start, cut) };
+  const start = dayStart(cut);
+  const shift = Math.round((start - round.start) / 3600);
+  const from = Math.round((cut - start) / 3600);
+  const move = list => dropBefore(list ?? [], from, shift);
+  const { endAt } = roundBounds(round);
+  const next = {
+    ...round, start, startAt: cut, endAt, days: daysFor(start, endAt),
+    mission: move(round.mission),
+    // An empty override still means "no missions" for that character, so it stays.
+    missionFor: Object.fromEntries(Object.entries(round.missionFor ?? {}).map(([uuid, list]) => [uuid, move(list)])),
+    likely: move(round.likely),
+    likelyFor: Object.fromEntries(Object.entries(round.likelyFor ?? {}).map(([uuid, list]) => [uuid, move(list)]).filter(([, list]) => list.length))
+  };
+  await settleHours(round, piece, actors, { applyFatigue: false, next: { round: next, move } });
+}
+
+/**
+ * Settle `piece` of the open `round` (the whole round, or its hours up to now): history, the settled point, then
+ * upkeep, Workshop and the hook. Without `next` the round closes; with it, `next.round` stays open and each draft's
+ * blocks go through `next.move`.
+ */
+async function settleHours(round, piece, actors, { applyFatigue, next = null }) {
+  const { startAt, endAt } = roundBounds(piece);
   for ( const actor of actors ) {
     const draft = draftFor(actor, round);
-    const blocks = [...missionBlocks(round, actor.uuid).map(b => ({ ...b, activity: "mission" })), ...draft.blocks];
+    const blocks = scheduleBlocks(piece, actor, draft.blocks);
     const history = foundry.utils.deepClone(actor.getFlag(MODULE_ID, HISTORY_FLAG) ?? []);
-    history.push({ roundId: round.id, start: round.start, days: round.days, blocks, status: draft.status, applied: {} });
+    history.push({ roundId: piece.id, start: piece.start, startAt, endAt, days: piece.days, blocks, status: draft.status, applied: {} });
+    const kept = next && (actor.getFlag(MODULE_ID, DRAFT_FLAG)?.roundId === round.id);
     await actor.update({
       [`flags.${MODULE_ID}.${HISTORY_FLAG}`]: history,
-      [`flags.${MODULE_ID}.-=${DRAFT_FLAG}`]: null
+      ...(kept ? { [`flags.${MODULE_ID}.${DRAFT_FLAG}.blocks`]: next.move(draft.blocks) }
+        : next ? {} : { [`flags.${MODULE_ID}.-=${DRAFT_FLAG}`]: null })
     });
-    const lastSleep = sleepPerDay(round, blocks).at(-1) ?? 0;
+    const lastSleep = sleepPerDay(piece, blocks).filter(n => n !== null).at(-1) ?? Infinity;
     if ( applyFatigue && (lastSleep < sleepMinimum()) ) await setFatigued(actor, true);
   }
 
-  const seconds = round.days * DAY;
-  await game.settings.set(MODULE_ID, SETTLED, round.start + seconds);
-  await game.settings.set(MODULE_ID, ROUND, null);
-  await bookMaintenance(round, actors);
-  await bankWorkshop(round, actors);
+  await game.settings.set(MODULE_ID, SETTLED, endAt);
+  await game.settings.set(MODULE_ID, ROUND, next?.round ?? null);
+  await bookMaintenance(piece, actors);
+  await bankWorkshop(piece, actors);
   /** A downtime round was settled: {round, actors} for modules that process activities (e.g. an HQ's facilities). */
-  Hooks.callAll(`${MODULE_ID}.downtimeSettled`, round, actors);
+  Hooks.callAll(`${MODULE_ID}.downtimeSettled`, piece, actors);
 }
 
 /** Gear Maintenance blocks book their hours on the chosen items (the check is rolled later). */
@@ -624,20 +865,22 @@ async function setFatigued(actor, on) {
  * Past days for a character, newest first: [{label, blocks (day-relative), sleep}]. `limit` days.
  */
 export function pastDays(actor, limit) {
-  const history = actor.getFlag(MODULE_ID, HISTORY_FLAG) ?? [];
-  const totalDays = history.reduce((n, r) => n + r.days, 0);
-  const days = [];
-  for ( const round of [...history].reverse() ) {
-    for ( let d = round.days - 1; d >= 0; d-- ) {
+  // A day two rounds share (one ended mid-day, the next began there) is one row.
+  const byDay = new Map();
+  for ( const round of actor.getFlag(MODULE_ID, HISTORY_FLAG) ?? [] ) {
+    for ( let d = 0; d < round.days; d++ ) {
       const from = d * HOURS;
       const blocks = round.blocks
         .map(b => ({ ...b, start: Math.max(b.start, from) - from, end: Math.min(b.start + b.length, from + HOURS) - from }))
         .filter(b => b.end > b.start);
-      days.push({ label: dayLabel(round.start, d), blocks });
-      if ( days.length >= limit ) return { days, more: totalDays > limit };
+      const key = round.start + (d * DAY);
+      const day = byDay.get(key) ?? { label: dayLabel(round.start, d), blocks: [] };
+      day.blocks = [...day.blocks, ...blocks].sort((x, y) => x.start - y.start);
+      byDay.set(key, day);
     }
   }
-  return { days, more: false };
+  const all = [...byDay].sort(([a], [b]) => b - a).map(([, day]) => day);
+  return { days: all.slice(0, limit), more: all.length > limit };
 }
 
 /* -------------------------------------------- */
@@ -666,19 +909,20 @@ export function downtimeDays(actor, from = -Infinity, to = Infinity) {
           const spec = blockSpec(b);
           return { name: spec.fullName, icon: spec.icon, color: spec.color, start, end, detail: b.detail ?? "", notes: b.notes ?? "" };
         });
-      days.set(day, blocks);
+      // A day two rounds share is one entry.
+      days.set(day, [...(days.get(day) ?? []), ...blocks].sort((x, y) => x.start - y.start));
     }
   }
   return days;
 }
 
 /**
- * The open downtime round as it stands for a character: {start, days, round: "planning"|"open", schedule:
- * "draft"|"submitted"|"approved"|"returned"}, or null without one.
+ * The open downtime round as it stands for a character: {start, startAt, endAt, days, round: "planning"|"open",
+ * schedule: "draft"|"submitted"|"approved"|"returned"}, or null without one.
  * @param {Actor} actor
  */
 export function downtimeRoundFor(actor) {
   const round = currentRound();
   if ( !round ) return null;
-  return { start: round.start, days: round.days, round: round.status, schedule: actor ? draftFor(actor, round).status : null };
+  return { start: round.start, ...roundBounds(round), days: round.days, round: round.status, schedule: actor ? draftFor(actor, round).status : null };
 }

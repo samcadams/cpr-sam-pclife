@@ -1,4 +1,4 @@
-{{!-- Downtime: rounds of hour-by-hour schedules for the days since the last settled date (see downtime/model.mjs). --}}
+{{!-- Downtime: rounds of hour-by-hour schedules from the last settled point to an end the GM picks (see downtime/model.mjs). --}}
 <section class="dt-section dt-downtime">
   <header class="panel-head">
     <h3><i class="fa-solid fa-hourglass-half"></i> {{localize "PCLIFE.downtime.heading"}}</h3>
@@ -15,20 +15,26 @@
   <div class="dt-round">
 
     {{#if isGM}}
-    {{!-- GM: who's in the round --}}
+    {{!-- GM: the round's span, and who's in it --}}
+    <div class="row-actions dt-span">
+      <span><i class="fa-solid fa-calendar-week"></i> {{round.range}}</span>
+      <button type="button" class="btn-sm" data-dt-action="end"><i class="fa-solid fa-calendar-check"></i> {{localize "PCLIFE.downtime.endTitle"}}</button>
+      <span class="spacer"></span>
+      {{#if round.canPaint}}<button type="button" class="btn-sm {{#if round.painting}}active{{/if}}" data-dt-action="paintMission" data-tooltip="PCLIFE.downtime.paintMissionTip"><i class="fa-solid fa-crosshairs"></i> {{round.paintLabel}}</button>{{/if}}
+    </div>
+    {{#if round.weekOver}}<div class="dt-week-over"><i class="fa-solid fa-flag-checkered"></i> {{localize "PCLIFE.downtime.weekOver"}}</div>{{/if}}
     <div class="dt-targets">
-      {{#if round.planning}}
+      {{#if round.painting}}
       <button type="button" class="dt-target {{#if (eq target 'party')}}active{{/if}}" data-dt-action="target" data-uuid=""><i class="fa-solid fa-users"></i> {{localize "PCLIFE.downtime.party"}}</button>
       {{/if}}
       {{#each participants}}
       <button type="button" class="dt-target {{#if (eq ../target uuid)}}active{{/if}} status-{{status}}" data-dt-action="target" data-uuid="{{uuid}}">
-        {{name}}{{#if ../round.open}} <i class="{{icon}}" data-tooltip="{{statusLabel}}"></i>{{/if}}{{#if custom}} <i class="fa-solid fa-crosshairs" data-tooltip="{{localize 'PCLIFE.downtime.customMissionTip'}}"></i>{{/if}}
+        {{name}}{{#if ../round.open}} <i class="{{icon}}" data-tooltip="{{statusLabel}}"></i>{{/if}}{{#if changed}} <i class="fa-solid fa-bolt dt-changed" data-tooltip="{{localize 'PCLIFE.downtime.changedTip'}}"></i>{{/if}}{{#if custom}} <i class="fa-solid fa-crosshairs" data-tooltip="{{localize 'PCLIFE.downtime.customMissionTip'}}"></i>{{/if}}
       </button>
       {{/each}}
     </div>
 
-    {{#if round.planning}}
-    <p class="hint">{{localize "PCLIFE.downtime.planningHint"}}</p>
+    {{#if round.painting}}
     {{#unless (eq target "party")}}
     <div class="row-actions">
       {{#if targetCustom}}
@@ -43,6 +49,7 @@
     {{else if draft}}
     <div class="row-actions">
       <span class="dt-status status-{{draft.status}}">{{targetName}}: {{draft.statusLabel}}</span>
+      {{#if draft.changed}}<span class="dt-changed"><i class="fa-solid fa-bolt"></i> {{localize "PCLIFE.downtime.changed"}}</span>{{/if}}
       <span class="spacer"></span>
       {{#if summary.unassigned}}<button type="button" class="btn-sm" data-dt-action="fill" data-uuid="{{target}}"><i class="fa-solid fa-fill-drip"></i> {{localize "PCLIFE.downtime.fill"}}</button>{{/if}}
       <button type="button" class="btn-sm" data-dt-action="return" data-uuid="{{target}}"><i class="fa-solid fa-rotate-left"></i> {{localize "PCLIFE.downtime.return"}}</button>
@@ -69,6 +76,10 @@
     {{else}}
     <p class="hint">{{localize "PCLIFE.downtime.notOpen"}}</p>
     {{/if}}
+    {{/if}}
+
+    {{#if took.length}}
+    <ul class="dt-took">{{#each took}}<li><i class="fa-solid fa-crosshairs"></i> {{this}}</li>{{/each}}</ul>
     {{/if}}
 
     {{#if timeline}}{{> "cpr-sam-pclife.downtime-timeline" timeline target=timelineTarget}}{{/if}}
@@ -101,8 +112,13 @@
       <span class="spacer"></span>
       {{#if round.planning}}
       <button type="button" class="btn-primary" data-dt-action="release"><i class="fa-solid fa-paper-plane"></i> {{localize "PCLIFE.downtime.release"}}</button>
-      {{else}}
+      {{else if round.over}}
       <button type="button" class="{{#if allApproved}}btn-primary{{/if}}" data-dt-action="settle"><i class="fa-solid fa-flag-checkered"></i> {{localize "PCLIFE.downtime.settle"}}</button>
+      {{else}}
+      {{!-- The clock hasn't reached the week's end: settle the hours so far, or move the clock there first. --}}
+      {{#if round.canSettleNow}}<button type="button" class="btn-sm" data-dt-action="settleNow" data-tooltip="{{localize 'PCLIFE.downtime.settleNowTip'}}"><i class="fa-solid fa-clock-rotate-left"></i> {{localize "PCLIFE.downtime.settleNow"}}</button>{{/if}}
+      <button type="button" class="btn-sm" data-dt-action="settle" disabled data-tooltip="{{localize 'PCLIFE.downtime.settleAt' end=round.endLabel}}"><i class="fa-solid fa-flag-checkered"></i> {{localize "PCLIFE.downtime.settle"}}</button>
+      <button type="button" class="{{#if allApproved}}btn-primary{{/if}}" data-dt-action="advance"><i class="fa-solid fa-forward"></i> {{localize "PCLIFE.downtime.advance"}}</button>
       {{/if}}
     </div>
     {{/if}}
@@ -111,11 +127,12 @@
   {{else}}
   {{#if unsettledDays}}
   <p>{{localize "PCLIFE.downtime.unsettled" n=unsettledDays}}</p>
-  {{#if isGM}}<button type="button" class="btn-primary" data-dt-action="start"><i class="fa-solid fa-play"></i> {{localize "PCLIFE.downtime.start"}}</button>
-  {{else}}<p class="hint">{{localize "PCLIFE.downtime.waitGM"}}</p>{{/if}}
+  {{#unless isGM}}<p class="hint">{{localize "PCLIFE.downtime.waitGM"}}</p>{{/unless}}
   {{else}}
   <p class="hint">{{localize "PCLIFE.downtime.upToDate"}}</p>
   {{/if}}
+  {{!-- The GM can open downtime any time, up to an end past or future (T358). --}}
+  {{#if canStart}}<button type="button" class="btn-primary" data-dt-action="start"><i class="fa-solid fa-play"></i> {{localize "PCLIFE.downtime.start"}}</button>{{/if}}
   {{/if}}
 
   {{!-- GM: apply a settled round's results (see apply.mjs) --}}
