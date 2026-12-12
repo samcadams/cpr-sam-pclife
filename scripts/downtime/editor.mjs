@@ -1,9 +1,10 @@
 import { activities, saveActivities, resetActivities, isFlexible } from "./model.mjs";
 import { hqImprovements } from "./hq.mjs";
+import { bankOf } from "./bank.mjs";
 
 /**
  * GM: the activity editor. Every activity is a collapsible row: name, icon, colour, hours (per day) × days, the shortest
- * allowed block, sleep, cost (shown only), Role and HQ-upgrade requirements, a detail the player must give, the rules
+ * allowed block, its bank (Banked hours rule: threshold, daily cap, shortest block that counts), sleep, cost (shown only), Role and HQ-upgrade requirements, a detail the player must give, the rules
  * text, and types (variants) such as the kinds of Medical Treatment. Rows read top to bottom in palette order.
  */
 
@@ -33,6 +34,7 @@ function activityRow(a) {
   const mission = a.id === "mission";
   const core = mission || (a.id === "sleep");
   const days = Math.max(1, a.days ?? 1);
+  const bank = bankOf(a);
   const meta = a.variants?.length ? game.i18n.format("PCLIFE.downtime.ed.types", { n: a.variants.length })
     : (days > 1 ? `${a.hours}h × ${days}` : `${a.hours ?? 1}h`);
   // The HQ module's upgrades; a saved one it doesn't list (no HQ module now) stays selectable.
@@ -50,6 +52,9 @@ function activityRow(a) {
         <label>${loc("PCLIFE.downtime.ed.hours")}<input type="number" data-f="hours" min="1" step="1" value="${a.hours ?? 1}"></label>
         <label>${loc("PCLIFE.downtime.ed.days")}<input type="number" data-f="days" min="1" step="1" value="${days}"></label>
         <label>${loc("PCLIFE.downtime.ed.minHours")}<input type="number" data-f="minHours" min="1" step="1" value="${a.minHours ?? 1}"></label>
+        <label data-tooltip="PCLIFE.downtime.ed.bankHoursTip">${loc("PCLIFE.downtime.ed.bankHours")}<input type="number" data-f="bankHours" min="0" step="1" value="${bank?.threshold ?? 0}"></label>
+        <label data-tooltip="PCLIFE.downtime.ed.bankCapTip">${loc("PCLIFE.downtime.ed.bankCap")}<input type="number" data-f="bankCap" min="0" max="24" step="1" value="${bank ? (bank.cap % 24) : 0}"></label>
+        <label data-tooltip="PCLIFE.downtime.ed.bankMinTip">${loc("PCLIFE.downtime.ed.bankMin")}<input type="number" data-f="bankMin" min="1" step="1" value="${bank?.min ?? 1}"></label>
         <label class="check"><input type="checkbox" data-f="countsAsSleep" ${a.countsAsSleep ? "checked" : ""}> ${loc("PCLIFE.downtime.countsAsSleep")}</label>
         <label class="check" data-tooltip="PCLIFE.downtime.ed.flexibleTip"><input type="checkbox" data-f="flexible" ${isFlexible(a) ? "checked" : ""}> ${loc("PCLIFE.downtime.ed.flexible")}</label>
         <label class="wide">${loc("PCLIFE.downtime.ed.cost")}<input type="text" data-f="cost" value="${esc(a.cost)}" placeholder="${loc("PCLIFE.downtime.ed.costHint")}"></label>
@@ -85,6 +90,7 @@ function collect(element) {
     const a = {
       id: row.dataset.id, name: val("name"), icon: val("icon"), color: val("color"),
       hours: val("hours") || 1, days: val("days") || 1, minHours: val("minHours") || 1,
+      bankHours: val("bankHours") || 0, bankCap: val("bankCap") || 0, bankMin: val("bankMin") || 1,
       countsAsSleep: !!f("countsAsSleep")?.checked, flexible: row.dataset.locked === "true" || !!f("flexible")?.checked, cost: val("cost"), role: val("role"), description: val("description"),
       locked: row.dataset.locked === "true", mechanic: row.dataset.mechanic, app: row.dataset.app
     };

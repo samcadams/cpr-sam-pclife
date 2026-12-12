@@ -90,6 +90,16 @@
       {{#if summary.shortSleep}}<span class="dt-warn" data-tooltip="{{summary.shortSleep.tip}}"><i class="fa-solid fa-bed"></i> {{localize "PCLIFE.downtime.shortSleep" n=summary.shortSleep.n}}</span>{{/if}}
       {{#if summary.missing}}<span class="dt-warn dt-missing" data-tooltip="{{summary.missing.tip}}"><i class="fa-solid fa-circle-exclamation"></i> {{localize "PCLIFE.downtime.missingDetails" n=summary.missing.n}}</span>{{/if}}
     </div>
+    {{#if summary.banks.length}}
+    {{!-- Banked hours (T402): each bank now, plus what this plan adds. --}}
+    <ul class="dt-banks" data-tooltip="PCLIFE.downtime.bank.tip">
+      {{#each summary.banks}}
+      <li style="--act: {{color}}"><span class="dt-bank-name"><i class="{{icon}}"></i> {{name}}</span>
+        <span class="dt-bank-track"><span class="dt-bank-now" style="width: {{now}}%"></span><span class="dt-bank-adds" style="left: {{now}}%; width: {{adds}}%"></span></span>
+        <span class="dt-bank-label">{{label}}{{#if due}} <strong>{{due}}</strong>{{/if}}</span></li>
+      {{/each}}
+    </ul>
+    {{/if}}
     {{#if summary.notes.length}}
     <ul class="dt-notes">{{#each summary.notes}}<li><strong>{{name}}</strong> · {{day}}{{#if detail}} · <em>{{detail}}</em>{{/if}}{{#if notes}}: <span>{{notes}}</span>{{/if}}</li>{{/each}}</ul>
     {{/if}}

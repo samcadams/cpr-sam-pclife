@@ -23,6 +23,7 @@ export const TABLE_RULES = {
   billAgentPlans: { type: Boolean, default: true },
   downtime: { type: Boolean, default: true },
   requireFullDay: { type: Boolean, default: true },
+  bankedHours: { type: Boolean, default: false },
   sleepMinimum: { type: Number, default: 6, range: { min: 0, max: 12, step: 1 } },
   defaultSleep: { type: String, default: DEFAULT_SLEEP },
   fatigueOnSettle: { type: Boolean, default: true }
@@ -38,7 +39,7 @@ export const SETTING_GROUPS = [
   { id: "reputation", menu: "tableRules", keys: ["reputationSystem"] },
   { id: "lifestyle", menu: "tableRules", keys: ["lifestyle", "billAgentPlans"] },
   { id: "lifestylePresets", menu: "editPresets", keys: ["lifestylePresets"] },
-  { id: "downtime", menu: "tableRules", keys: ["downtime", "requireFullDay", "sleepMinimum", "defaultSleep", "fatigueOnSettle"] },
+  { id: "downtime", menu: "tableRules", keys: ["downtime", "requireFullDay", "bankedHours", "sleepMinimum", "defaultSleep", "fatigueOnSettle"] },
   { id: "activities", menu: "editActivities", keys: ["downtimeActivities"] }
 ];
 

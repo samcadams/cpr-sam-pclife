@@ -5,6 +5,7 @@ import { isTech, bankDowntime } from "../workshop/model.mjs";
 import { setBadSleep, lifestyleActors } from "../lifestyle/lifestyle.mjs";
 import { hqRequirement, hqSettledFloor } from "./hq.mjs";
 import { spanOf, clipBlocks, takenStretches, interruptedIds, cutBlocks, dropBefore } from "./hours.mjs";
+import { bankOf, bankGains, bankUp } from "./bank.mjs";
 
 export { spanOf, clipBlocks };
 
@@ -39,6 +40,7 @@ const ADDED = "downtimeActivitiesAdded";
 const LATER_DEFAULTS = ["fixerOps", "mediaCredibility", "rockerImpact", "execTeamwork", "techMaker", "medtechMedicine", "hustool", "brainwasher"];
 const DRAFT_FLAG = "downtime";
 const HISTORY_FLAG = "downtimeHistory";
+const BANKS_FLAG = "banks";
 /** Less sleep than this in a day leaves the character Fatigued the next day (table rule; 0: no short-sleep rule). */
 export const sleepMinimum = () => Math.max(0, Number(rule("sleepMinimum")) || 0);
 
@@ -196,16 +198,40 @@ export function blockSpec(block) {
   const def = activity(block.activity) ?? { id: block.activity, name: block.activity, icon: "fa-solid fa-circle", color: "#888888", hours: 1, minHours: 1 };
   const variant = def.variants?.find(v => v.id === block.variant) ?? null;
   const description = [def.description, variant?.description].filter(Boolean).join("\n");
+  // Banked hours: any length from the bank's shortest block, and missions only take their own hours.
+  const banked = variant ? null : bankFor(def);
   return {
-    ...def, variant,
+    ...def, variant, banked,
     fullName: variant ? `${def.name}: ${variant.name}` : def.name,
     hours: variant?.hours ?? def.hours ?? 1,
-    flexible: !variant && isFlexible(def),
-    minHours: variant ? (variant.hours ?? 1) : (def.minHours ?? 1),
+    flexible: !variant && (!!banked || isFlexible(def)),
+    minHours: variant ? (variant.hours ?? 1) : (banked?.min ?? def.minHours ?? 1),
     cost: variant ? (variant.cost ?? "") : (def.cost ?? ""),
     countsAsSleep: variant ? !!variant.countsAsSleep : !!def.countsAsSleep,
     description
   };
+}
+
+/** The activity's bank while the Banked hours rule is on, else null. */
+export function bankFor(def) {
+  return (def && rule("bankedHours")) ? bankOf(def) : null;
+}
+
+/** A character's banks: {[activityId]: {hours}}. */
+export function banksOf(actor) {
+  return actor?.getFlag(MODULE_ID, BANKS_FLAG) ?? {};
+}
+
+/**
+ * What a schedule would do to each bank: [{id, def, threshold, before, gained, after, completions}], for every
+ * banked activity with hours in the bank or in `blocks` (clipped, as they would settle).
+ */
+export function bankPreview(actor, blocks) {
+  if ( !rule("bankedHours") ) return [];
+  const banks = banksOf(actor);
+  const gains = bankGains(blocks, id => bankFor(activity(id)));
+  return activities().map(def => ({ def, bank: bankFor(def) })).filter(({ def, bank }) => bank && ((banks[def.id]?.hours ?? 0) || gains.has(def.id)))
+    .map(({ def, bank }) => ({ id: def.id, def, ...bankUp(banks[def.id]?.hours ?? 0, gains.get(def.id) ?? 0, bank.threshold) }));
 }
 
 /** Can the player resize this activity? Lists saved before the setting existed: 1-hour or shortenable activities. */
@@ -225,8 +251,9 @@ export function blocksFor(def, start, { variant = null } = {}) {
   const days = v ? 1 : Math.max(1, def.days ?? 1);
   const base = { activity: def.id, ...(v ? { variant: v.id } : {}) };
   if ( (days === 1) || (hours >= HOURS) ) return [{ ...base, id: foundry.utils.randomID(), start, length: hours * days }];
-  const group = foundry.utils.randomID();
-  return Array.from({ length: days }, (_, i) => ({ ...base, id: foundry.utils.randomID(), start: start + (i * HOURS), length: hours, group }));
+  // Banked: one block a day still, but each stands alone (moved, resized and cut on its own).
+  const group = (!v && bankFor(def)) ? {} : { group: foundry.utils.randomID() };
+  return Array.from({ length: days }, (_, i) => ({ ...base, id: foundry.utils.randomID(), start: start + (i * HOURS), length: hours, ...group }));
 }
 
 /** Is this app on the character's Agent? No cpr-sam-agent, or an app it doesn't know (pool.has throws): no. */
@@ -269,6 +296,9 @@ export async function saveActivities(list) {
       hours: int(a.hours, 1) || 1,
       minHours: int(a.minHours, 1) || 1,
       days: int(a.days, 1) || 1,
+      bankHours: int(a.bankHours),
+      bankCap: int(a.bankCap),
+      bankMin: int(a.bankMin, 1),
       countsAsSleep: !!a.countsAsSleep,
       flexible: !!a.flexible,
       cost: text(a.cost),
@@ -805,10 +835,13 @@ async function settleHours(round, piece, actors, { applyFatigue, next = null }) 
     const draft = draftFor(actor, round);
     const blocks = scheduleBlocks(piece, actor, draft.blocks);
     const history = foundry.utils.deepClone(actor.getFlag(MODULE_ID, HISTORY_FLAG) ?? []);
-    history.push({ roundId: piece.id, start: piece.start, startAt, endAt, days: piece.days, blocks, status: draft.status, applied: {} });
+    const bank = bankPreview(actor, blocks).filter(b => blocks.some(x => x.activity === b.id));
+    history.push({ roundId: piece.id, start: piece.start, startAt, endAt, days: piece.days, blocks, status: draft.status, applied: {},
+      ...(bank.length ? { bank: Object.fromEntries(bank.map(({ id, def, ...b }) => [id, b])) } : {}) });
     const kept = next && (actor.getFlag(MODULE_ID, DRAFT_FLAG)?.roundId === round.id);
     await actor.update({
       [`flags.${MODULE_ID}.${HISTORY_FLAG}`]: history,
+      ...Object.fromEntries(bank.map(b => [`flags.${MODULE_ID}.${BANKS_FLAG}.${b.id}`, { hours: b.after }])),
       ...(kept ? { [`flags.${MODULE_ID}.${DRAFT_FLAG}.blocks`]: next.move(draft.blocks) }
         : next ? {} : { [`flags.${MODULE_ID}.-=${DRAFT_FLAG}`]: null })
     });

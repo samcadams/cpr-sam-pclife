@@ -47,7 +47,7 @@ test("setting groups: setup order, menus and keys", () => {
     ["reputation", "tableRules", ["reputationSystem"]],
     ["lifestyle", "tableRules", ["lifestyle", "billAgentPlans"]],
     ["lifestylePresets", "editPresets", ["lifestylePresets"]],
-    ["downtime", "tableRules", ["downtime", "requireFullDay", "sleepMinimum", "defaultSleep", "fatigueOnSettle"]],
+    ["downtime", "tableRules", ["downtime", "requireFullDay", "bankedHours", "sleepMinimum", "defaultSleep", "fatigueOnSettle"]],
     ["activities", "editActivities", ["downtimeActivities"]]
   ]);
 });

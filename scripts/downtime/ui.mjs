@@ -3,7 +3,7 @@ import {
   draftFor, saveDraft, unassignedHours, sleepPerDay, hoursByActivity, settleRound, roundParticipants, pastDays, sleepMinimum, HOURS,
   blockSpec, fillGaps, missingDetails, costsOf, parseCost, DAY, daysBehind, shiftDates,
   setRoundEnd, roundBounds, roundOver, dayStart, scheduleBlocks, clippedPlan, missionTook,
-  likelyBlocks, setLikely, makeMission, likelyLeftovers, settleNowAt, settleToNow
+  likelyBlocks, setLikely, makeMission, likelyLeftovers, settleNowAt, settleToNow, bankPreview
 } from "./model.mjs";
 import { timelineView, activateTimeline, blockDialog, blockInfoDialog, blockTip, captionOf } from "./timeline.mjs";
 import { dateLabelAt, formatSpan, formatNumber, calendarActive, currentTimestamp } from "../helpers.mjs";
@@ -57,8 +57,22 @@ function summary(round, actor, plan) {
     })(),
     missing: missing.length ? { n: missing.length, tip: missing.map(b => `${Handlebars.escapeExpression(blockSpec(b).fullName)} · ${day(b)}`).join("<br>") } : null,
     costs: costSummary(costsOf(round, blocks)),
-    notes: onePerGroup(blocks).filter(b => b.notes || b.detail).map(b => ({ name: blockSpec(b).fullName, day: day(b), detail: b.detail, notes: b.notes }))
+    notes: onePerGroup(blocks).filter(b => b.notes || b.detail).map(b => ({ name: blockSpec(b).fullName, day: day(b), detail: b.detail, notes: b.notes })),
+    banks: bankBars(actor, blocks)
   };
+}
+
+/** Banked hours: one bar per bank, what's in it now and what this plan adds ("32 → 108 / 80", "1 due"). */
+function bankBars(actor, blocks) {
+  return bankPreview(actor, blocks).map(b => {
+    const pct = n => Math.min(100, Math.round((n / b.threshold) * 100));
+    return {
+      name: b.def.name, color: b.def.color, icon: b.def.icon,
+      now: pct(b.before), adds: Math.max(0, pct(b.before + b.gained) - pct(b.before)),
+      label: game.i18n.format("PCLIFE.downtime.bank.label", { before: b.before, after: b.before + b.gained, threshold: b.threshold }),
+      due: b.completions ? game.i18n.format("PCLIFE.downtime.bank.due", { n: b.completions, left: b.after }) : ""
+    };
+  });
 }
 
 /** "In Mission took Tue 14:00–16:00 from Workshop": one line per stretch of the plan a mission covers. */

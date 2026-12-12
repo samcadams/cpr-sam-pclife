@@ -57,7 +57,7 @@ const refreshDowntime = () => {
   renderDowntimeApp();
   Hooks.callAll(`${MODULE_ID}.downtimeChanged`);
 };
-const downtimeRuleChanges = Object.fromEntries(["downtime", "requireFullDay", "sleepMinimum", "defaultSleep", "fatigueOnSettle"]
+const downtimeRuleChanges = Object.fromEntries(["downtime", "requireFullDay", "bankedHours", "sleepMinimum", "defaultSleep", "fatigueOnSettle"]
   .map((key) => [key, refreshDowntime]));
 
 /** Downtime/Lifestyle panels: characters with a Lifestyle; one UI state per sheet (Downtime's, plus the character). */

@@ -42,6 +42,8 @@ function effectsOf(actor, entry) {
       row.days += Math.max(1, Math.floor(block.length / spec.hours));
       healing.set(healKey, row);
     }
+    // Banked hours: the completions below stand for the activity, not its blocks.
+    if ( entry.bank?.[block.activity] ) continue;
     // A multi-day activity counts once, for the rest.
     const key = block.group ?? block.id;
     if ( seen.has(key) ) continue;
@@ -55,6 +57,19 @@ function effectsOf(actor, entry) {
     else if ( THERAPIES.includes(block.activity) ) {
       const cost = therapyCost(spec);
       if ( cost ) paid.push({ kind: "paid", key, name: spec.fullName, day, ...cost, costText: `${formatNumber(cost.value)}eb` });
+    }
+  }
+  for ( const [id, bank] of Object.entries(entry.bank ?? {}) ) {
+    const spec = blockSpec({ activity: id });
+    const detail = fmt("bankDetail", { threshold: bank.threshold, after: bank.after });
+    const formula = String(spec.description ?? "").match(/Recover (\d+d\d+) Humanity/i)?.[1];
+    for ( let i = 0; i < bank.completions; i++ ) {
+      const key = `bank-${id}-${i}`;
+      if ( id === ADDICTION ) humanity.push({ kind: "humanity", key, name: spec.fullName, detail, note: true });
+      else if ( formula ) humanity.push({ kind: "humanity", key, name: spec.fullName, detail, formula });
+      else humanity.push({ kind: "bank", key, name: spec.fullName, detail, note: true });
+      const cost = spec.cost ? { value: parseCost(spec.cost).value, materials: null } : (THERAPIES.includes(id) ? therapyCost(spec) : null);
+      if ( cost?.value ) paid.push({ kind: "paid", key, name: spec.fullName, detail, ...cost, costText: `${formatNumber(cost.value)}eb` });
     }
   }
   const heal = [...healing.values()].map(row => ({
@@ -99,7 +114,7 @@ export function appliedResults(actor) {
       const done = entry.applied[row.kind]?.[row.key];
       if ( !done || done.skipped ) return [];
       if ( done.note ) return fmt("resultNote", { name: row.name });
-      const key = { heal: "resultHeal", humanity: "resultHumanity", paid: "resultPaid" }[row.kind];
+      const key = { heal: "resultHeal", humanity: "resultHumanity", paid: "resultPaid", bank: "resultNote" }[row.kind];
       return fmt(key, { name: row.name, n: formatNumber(done.value) });
     });
     if ( lines.length ) out.push({ label: fmt("round", { from: dayLabel(entry.start, 0), to: dayLabel(entry.start, entry.days - 1) }), lines });
@@ -117,7 +132,7 @@ const busy = new Set();
  * GM: apply one row, or skip it. Refused if the row was already done.
  * @param {Actor} actor
  * @param {string} roundId
- * @param {string} kind             "heal", "humanity" or "paid"
+ * @param {string} kind             "heal", "humanity", "paid" or "bank"
  * @param {string} key
  * @param {object} [options]
  * @param {number|string} [options.value]  HP to heal, Humanity formula, or eb to deduct
@@ -195,6 +210,15 @@ const APPLIERS = {
     const done = { value: after - humanity.value };
     await actor.update({ "system.derivedStats.humanity.value": after, ...mark(done) });
     await actor.setMaxHumanity();
+    return done;
+  },
+
+  /** Banked hours filled (Hustle, Salvage, Training...): a note for the GM to resolve at the table. */
+  async bank(actor, row, value, mark) {
+    await ChatMessage.implementation.create({ speaker: ChatMessage.getSpeaker({ actor }), whisper: recipients(actor),
+      content: `<p>${fmt("bankNote", { actor: Handlebars.escapeExpression(actor.name), name: Handlebars.escapeExpression(row.name) })}</p>` });
+    const done = { note: true };
+    await actor.update(mark(done));
     return done;
   },
 

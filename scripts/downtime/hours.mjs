@@ -70,10 +70,11 @@ export function takenStretches(blocks, { from, to }, taken) {
 
 /**
  * Blocks that lost hours and no longer meet their own rules: fixed-length activities, flexible ones cut below their
- * shortest length, and every day of a multi-day activity when any day is cut. Returns their ids.
+ * shortest length, and every day of a multi-day activity when any day is cut (not for a banked one: `spec.banked`, each
+ * day stands alone). Returns their ids.
  * @param {object[]} blocks   As stored
  * @param {object[]} shown    clipBlocks() of them
- * @param {(block: object) => {flexible: boolean, minHours: number}} specOf
+ * @param {(block: object) => {flexible: boolean, minHours: number, banked?: object|null}} specOf
  */
 export function interruptedIds(blocks, shown, specOf) {
   const kept = new Map();
@@ -86,7 +87,7 @@ export function interruptedIds(blocks, shown, specOf) {
     const spec = specOf(b);
     if ( spec.flexible && (left >= (spec.minHours ?? 1)) ) continue;
     ids.add(b.id);
-    if ( b.group ) groups.add(b.group);
+    if ( b.group && !spec.banked ) groups.add(b.group);
   }
   for ( const b of blocks ) if ( b.group && groups.has(b.group) ) ids.add(b.id);
   return ids;
