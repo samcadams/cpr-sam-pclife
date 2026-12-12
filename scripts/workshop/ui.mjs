@@ -3,7 +3,7 @@ import {
   PROJECT_TYPES, techProfile, benchSize, workshopData, benchPlan, workable,
   needsRoll, checkAt, halfwayDue, materialsOk, resolveRoll,
   checkBonus, canLinkItem, proposeProject, reviseProject, deleteProject, linkItem, benchProject, unbenchProject, work,
-  rollProject, startPrototype, reviewProject, finishProject, designsOf, fabricationOf, fabricateAgain
+  rollProject, startPrototype, reviewProject, adjustProgress, finishProject, designsOf, fabricationOf, fabricateAgain
 } from "./model.mjs";
 import { projectDialog, reviewDialog, bankDialog } from "./dialogs.mjs";
 
@@ -148,6 +148,7 @@ function projectView(actor, p, { benchIndex, owner, open }) {
     awaitingItem: type.gmItem && !p.item && (p.status !== "complete"),
     canEdit: owner && ["pending", "returned"].includes(p.status),
     canReview: game.user.isGM,
+    canAdjust: game.user.isGM && (p.status === "approved") && !pending,
     canRoll: owner && (status === "ready"),
     rollLabel: loc(halfway ? "PCLIFE.workshop.rollHalfway" : "PCLIFE.workshop.roll"),
     canDelete: game.user.isGM || (owner && (p.status !== "complete")),
@@ -224,7 +225,8 @@ export function workshopContext(actor, ui) {
     work: {
       max: plan.max, hours,
       disabled: !owner || !plan.max,
-      reason: !plan.main ? loc("PCLIFE.workshop.noMain") : !workable(plan.main) ? loc("PCLIFE.workshop.mainBlocked") : ""
+      reason: !plan.main ? loc("PCLIFE.workshop.noMain") : !workable(plan.main) ? loc("PCLIFE.workshop.mainBlocked") : "",
+      stop: plan.stop ? game.i18n.format("PCLIFE.workshop.stopAt", { n: plan.max, name: plan.stop.name }) : ""
     },
     view: (ui.view === "designs") ? "designs" : "active",
     activeCount: active.length,
@@ -326,6 +328,8 @@ export function activateWorkshop(root, ui, rerender) {
         return project && benchProject(actor, project.id, slot);
       }
       case "unbench": return project && unbenchProject(actor, project.id);
+      // GM: a click is 1 hour, shift-click 10.
+      case "gmHours": return project && adjustProgress(actor, project.id, Number(button.dataset.delta) * (event.shiftKey ? 10 : 1));
       case "work": {
         const input = panel.querySelector("[data-ws-hours]");
         await work(actor, Number(input?.value) || 0);

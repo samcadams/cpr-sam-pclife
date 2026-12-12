@@ -273,3 +273,10 @@
 .ws-panel .ws-skills .ws-rank { font-size: 0.76rem; }
 .ws-panel .ws-bank-expiry { font-size: 0.65rem; color: var(--ws-orange); max-width: 150px; text-align: center; line-height: 1.25; margin-top: 2px; }
 
+/* GM +/- hours on a bench card (T403). */
+.ws-panel .ws-slot-project small { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+.ws-panel .ws-slot-project button.ws-gm-hours { flex: none; width: 16px; min-width: 0; height: 16px; min-height: 0; font-size: 0.6rem; line-height: 1; padding: 0; margin: 0; }
+.ws-panel .ws-work .ws-stop { flex-basis: 100%; white-space: normal; }
+/* With the GM's buttons the hours take their own row, and the badge goes under them. */
+.ws-panel .ws-slot-project small:has(.ws-gm-hours), .ws-panel .ws-slot-project small:has(.ws-gm-hours) + .badge { grid-column: 1 / -1; }
+.ws-panel .ws-slot-project small:has(.ws-gm-hours) + .badge { justify-self: start; }

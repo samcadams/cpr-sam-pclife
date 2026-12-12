@@ -396,7 +396,9 @@ function staysOnBench(p) {
 
 /**
  * What spending hours on the bench would do: the main project gets them, and with a Workshop each extra slot gets
- * the same hours, if the main project is Maker work (not Repair). Hours are capped at the main project's remainder.
+ * the same hours, if the main project is Maker work (not Repair). A spend stops where the first project that gets
+ * hours reaches its check or its end, so no slot loses hours past it (T403): `stop` is that project when it isn't
+ * the main one.
  */
 export function benchPlan(actor, data = workshopData(actor)) {
   const byId = new Map(data.projects.map(p => [p.id, p]));
@@ -404,11 +406,15 @@ export function benchPlan(actor, data = workshopData(actor)) {
   const main = bench[0];
   const remaining = p => Math.max(0, checkAt(p) - int(p.progress));
   const echoes = (main && !PROJECT_TYPES[main.type].noWorkshop);
+  const takes = (p, i) => workable(p) && ((i === 0) || (echoes && !PROJECT_TYPES[p.type].noWorkshop));
+  const nearest = workable(main) ? bench.filter(takes).reduce((a, p) => (remaining(p) < remaining(a) ? p : a), main) : null;
+  const max = nearest ? Math.min(data.bank, remaining(nearest)) : 0;
   return {
     bench,
     main,
     echoes,
-    max: workable(main) ? Math.min(data.bank, remaining(main)) : 0,
+    max,
+    stop: (nearest && (nearest !== main) && (remaining(nearest) < remaining(main)) && (max === remaining(nearest))) ? nearest : null,
     gets: (p, i, hours) => {
       if ( !workable(p) ) return 0;
       if ( i === 0 ) return Math.min(hours, remaining(p));
@@ -641,9 +647,39 @@ export async function reviewProject(actor, id, input, status) {
   project.rules = text(input.rules);
   project.hideDV = !!input.hideDV;
   if ( status ) project.status = status;
+  finishIfDone(project);
+  const before = data.projects[i];
   data.projects[i] = project;
-  const log = status ? { type: status, project: id, text: game.i18n.format(`PCLIFE.workshop.log.${status}`, { name: project.name }) } : null;
+  // A status change logs itself; a GM change to the hours alone gets its own line, so the player sees it.
+  const hoursChanged = (int(before.progress) !== project.progress) || (int(before.hours) !== project.hours);
+  const log = status ? { type: status, project: id, text: game.i18n.format(`PCLIFE.workshop.log.${status}`, { name: project.name }) }
+    : (hoursChanged && (before.status === "approved")) ? hoursLog(project) : null;
   await save(actor, data, log);
+}
+
+/** GM: add (or take off) hours done on a project, from its bench card. */
+export async function adjustProgress(actor, id, delta) {
+  if ( !game.user.isGM ) return;
+  const data = workshopData(actor);
+  const project = data.projects.find(p => p.id === id);
+  if ( !project || (project.status !== "approved") || project.pendingRoll ) return;
+  const progress = Math.max(0, Math.min(int(project.progress) + Math.trunc(Number(delta) || 0), int(project.hours)));
+  if ( progress === int(project.progress) ) return;
+  project.progress = progress;
+  finishIfDone(project);
+  await save(actor, data, hoursLog(project));
+  if ( needsRoll(project) ) ui.notifications.info(game.i18n.format(halfwayDue(project) ? "PCLIFE.workshop.halfwayNotice" : "PCLIFE.workshop.readyNotice", { name: project.name }));
+}
+
+/** A project that passed its halfway check is done once all its hours are in (as work() does it). */
+function finishIfDone(p) {
+  if ( (p.status !== "approved") || !p.checked || (int(p.progress) < int(p.hours)) ) return;
+  p.status = "complete";
+  p.completed = currentDateLabel() ?? "";
+}
+
+function hoursLog(p) {
+  return { type: "gmHours", project: p.id, text: game.i18n.format("PCLIFE.workshop.log.gmHours", { name: p.name, n: int(p.progress), of: int(p.hours) }) };
 }
 
 /** GM: grant (or remove) banked Tech hours. */

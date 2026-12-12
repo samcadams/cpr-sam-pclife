@@ -18,7 +18,7 @@
         <strong>{{name}}</strong>
         {{#if ../../owner}}<button type="button" class="btn-icon ws-x" data-ws-action="unbench" data-tooltip="PCLIFE.workshop.unbench"><i class="fa-solid fa-xmark"></i></button>{{/if}}
         <div class="ws-bar"><span style="width: {{pct}}%"></span>{{#if halfway}}<i class="ws-half" style="left: {{halfwayPct}}%"></i>{{/if}}</div>
-        <small>{{progress}} / {{hours}}h</small>
+        <small>{{#if canAdjust}}<button type="button" class="btn-icon ws-gm-hours" data-ws-action="gmHours" data-delta="-1" data-tooltip="PCLIFE.workshop.gmHoursLess"><i class="fa-solid fa-minus"></i></button>{{/if}}{{progress}} / {{hours}}h{{#if canAdjust}}<button type="button" class="btn-icon ws-gm-hours" data-ws-action="gmHours" data-delta="1" data-tooltip="PCLIFE.workshop.gmHoursMore"><i class="fa-solid fa-plus"></i></button>{{/if}}</small>
         <span class="badge ws-badge-{{status}}">{{statusLabel}}</span>
       </div>
       {{#if pending}}<p class="ws-slot-note hint"><i class="fa-solid fa-dice-d10"></i> {{pending.text}}</p>{{/if}}
@@ -50,6 +50,7 @@
       <i class="fa-solid fa-hammer"></i> <span data-ws-work-label>{{localize "PCLIFE.workshop.workN" n=work.hours}}</span>
     </button>
     {{#if work.reason}}<span class="hint">{{work.reason}}</span>{{/if}}
+    {{#if work.stop}}<span class="hint ws-stop"><i class="fa-solid fa-flag-checkered"></i> {{work.stop}}</span>{{/if}}
   </div>
   {{/if}}
 </div>
