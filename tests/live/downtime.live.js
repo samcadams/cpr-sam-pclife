@@ -75,7 +75,7 @@ try {
   await actor.unsetFlag(MODULE_ID, "downtimeHistory");
 
   // The header button keeps cpr-hq's class (Sam's CPR Sheet hides it).
-  const buttons = actor.sheet._getHeaderButtons().map((b) => b.class);
+  const buttons = ((sheet) => { const controls = []; Hooks.callAll("getHeaderControlsActorSheetV2", sheet, controls); return controls.map((b) => b.action); })(actor.sheet);
   check("header button", buttons.includes("cpr-hq-lifestyle-button"), buttons.join());
 
   // PC Life: one "life" tab with Downtime and Lifestyle; "lifestyle" opens it.

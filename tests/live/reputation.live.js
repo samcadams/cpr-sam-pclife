@@ -38,7 +38,7 @@ try {
 
   // System sheet: header button opens PC Life on the Reputation tab, themed by the skin.
   const sysActor = await actorFor(`${prefix}T301 System`);
-  const buttons = (sheet) => sheet._getHeaderButtons().map((b) => b.class);
+  const buttons = (sheet) => { const controls = []; Hooks.callAll("getHeaderControlsActorSheetV2", sheet, controls); return controls.map((b) => b.action); };
   check("system sheet button", buttons(sysActor.sheet).includes("cpr-sam-pclife-reputation-button"), buttons(sysActor.sheet).join());
   const app = api.openPCLife(sysActor, "reputation");
   windows.push(app);
@@ -61,9 +61,9 @@ try {
   // Skin sheet: Rep block on the Life tab, chip opens it, pclife's header button hidden.
   const skinActor = await actorFor(`${prefix}T301 Skin`, "cpr-sheet-skin.CPRLabSheet");
   const sheet = skinActor.sheet;
-  await sheet._render(true);
+  await sheet.render({ force: true });
   windows.push(sheet);
-  const el = () => sheet.element[0];
+  const el = () => sheet.element;
   check("skin Life tab Rep", !!el().querySelector(".tab[data-tab=lifepath] [data-lab-pclife=reputation] .cprlab-rep"));
   check("skin chip opens Rep", !!el().querySelector("[data-lab-rep-chip]"));
   check("skin hides button", !buttons(sheet).includes("cpr-sam-pclife-reputation-button"), buttons(sheet).join());

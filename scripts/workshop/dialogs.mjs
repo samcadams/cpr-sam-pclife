@@ -196,7 +196,7 @@ function estimateHTML(actor, p, type) {
 
 /** Read the form: a project input, plus the linked item from the select or a drop. */
 function readForm(form, dropped) {
-  const data = new FormDataExtended(form).object;
+  const data = new foundry.applications.ux.FormDataExtended(form).object;
   const type = form.querySelector("input[name=type]:checked")?.value;
   let item;
   if ( (type === "upgrade") || (type === "repair") ) {
@@ -303,7 +303,7 @@ function wireForm(element, actor, project, { gm }) {
   zone?.addEventListener("drop", async event => {
     event.preventDefault();
     zone.classList.remove("drag-over");
-    const data = TextEditor.getDragEventData(event);
+    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
     if ( data?.type !== "Item" ) return;
     const doc = await fromUuid(data.uuid);
     if ( !doc ) return;
@@ -371,7 +371,7 @@ function wireImage(form, sync) {
     const act = event.target.closest("[data-ws-image-act]")?.dataset.wsImageAct;
     if ( act === "file" ) fileInput.click();
     else if ( act === "clear" ) show("");
-    else if ( act === "browse" ) new FilePicker({ type: "image", current: hidden.value, callback: path => show(path) }).render(true);
+    else if ( act === "browse" ) new foundry.applications.apps.FilePicker.implementation({ type: "image", current: hidden.value, callback: path => show(path) }).render(true);
   });
   box.addEventListener("dragover", event => { event.preventDefault(); box.classList.add("drag-over"); });
   box.addEventListener("dragleave", () => box.classList.remove("drag-over"));
@@ -453,7 +453,7 @@ export async function bankDialog(actor) {
       <label class="ws-field"><span class="ws-label">${loc("PCLIFE.workshop.bankReason")}</span><input type="text" name="reason"></label>`,
     rejectClose: false,
     modal: true,
-    ok: { label: loc("PCLIFE.save"), icon: "fa-solid fa-floppy-disk", callback: (event, button) => new FormDataExtended(button.form).object }
+    ok: { label: loc("PCLIFE.save"), icon: "fa-solid fa-floppy-disk", callback: (event, button) => new foundry.applications.ux.FormDataExtended(button.form).object }
   });
   if ( result?.hours ) await adjustBank(actor, result.hours, result.reason);
 }

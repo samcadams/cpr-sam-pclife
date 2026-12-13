@@ -863,7 +863,7 @@ export function upkeepSwitchedOn() {
 }
 
 export function registerUpkeepHooks() {
-  Hooks.on("renderChatMessage", onRenderChat);
+  Hooks.on("renderChatMessageHTML", onRenderChat);
   Hooks.on("updateWorldTime", foundry.utils.debounce(() => {
     if ( game.users.activeGM?.isSelf && rule("upkeep") ) expireMalfunctions();
   }, 500));

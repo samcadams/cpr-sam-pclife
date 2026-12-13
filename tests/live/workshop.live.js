@@ -61,7 +61,7 @@ try {
   }
   check("no-HQ Tech: available", api.workshop.available(tech));
   check("no-HQ Tech: bench 1", api.workshop.benchSize(tech) === 1, api.workshop.benchSize(tech));
-  const buttons = (sheet) => sheet._getHeaderButtons().map((b) => b.class);
+  const buttons = (sheet) => { const controls = []; Hooks.callAll("getHeaderControlsActorSheetV2", sheet, controls); return controls.map((b) => b.action); };
   check("system sheet button", buttons(tech.sheet).includes("cpr-sam-pclife-workshop-button"), buttons(tech.sheet).join());
   const app = api.openPCLife(tech, "workshop");
   windows.push(app);
@@ -123,7 +123,7 @@ try {
     content: `<div class="cpr-hq-ws-notice">${prefix}T301 old card <button type="button" data-cpr-hq-workshop="${tech.uuid}">Review</button></div>`
   });
   await wait(800);
-  ui.chat.element[0].querySelector(`[data-message-id="${card.id}"] [data-cpr-hq-workshop]`)?.click();
+  ui.chat.element.querySelector(`[data-message-id="${card.id}"] [data-cpr-hq-workshop]`)?.click();
   await wait(1000);
   const reopened = foundry.applications.instances.get(`cpr-sam-pclife-${tech.id}`);
   if (reopened) windows.push(reopened);
@@ -132,11 +132,11 @@ try {
   // Sam's CPR Sheet: the Workshop tab with pclife's panel; the header button hidden.
   const skinTech = await techFor(`${prefix}T301 Skin Tech`, "cpr-sheet-skin.CPRLabSheet");
   const sheet = skinTech.sheet;
-  await sheet._render(true);
+  await sheet.render({ force: true });
   windows.push(sheet);
   await wait(800);
-  const skinPanel = () => sheet.element[0].querySelector('.tab[data-tab=workshop] [data-lab-pclife=workshop] .ws-panel');
-  check("skin Workshop tab", !!sheet.element[0].querySelector('[data-tab=workshop]') && !!skinPanel());
+  const skinPanel = () => sheet.element.querySelector('.tab[data-tab=workshop] [data-lab-pclife=workshop] .ws-panel');
+  check("skin Workshop tab", !!sheet.element.querySelector('[data-tab=workshop]') && !!skinPanel());
   check("skin hides button", !buttons(sheet).includes("cpr-sam-pclife-workshop-button"), buttons(sheet).join());
 
   // Switch off: not available, no button, no tab. Data kept.

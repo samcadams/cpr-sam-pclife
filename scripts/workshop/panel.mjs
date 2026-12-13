@@ -43,7 +43,7 @@ export const workshopAPI = {
 export function registerWorkshopHooks(open) {
   Hooks.once("ready", registerImageSocket);
   // "Review" on the GM's notice of a new project; cpr-hq's cards before 2.0.0 carry data-cpr-hq-workshop.
-  Hooks.on("renderChatMessage", (message, html) => {
+  Hooks.on("renderChatMessageHTML", (message, html) => {
     const root = html instanceof HTMLElement ? html : html[0];
     root?.querySelector("[data-pclife-workshop], [data-cpr-hq-workshop]")?.addEventListener("click", async (event) => {
       const el = event.currentTarget;

@@ -2,10 +2,10 @@
   "id": "cpr-sam-pclife",
   "title": "Sam's CPR PC Lifestyle Mechanics",
   "description": "Life between gigs for Cyberpunk RED characters: Downtime, Lifestyle & Housing, the Tech Workshop, gear upkeep and Reputation. Works on the system character sheet; CPR HQ and Sam's CPR Sheet build on it.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "license": "LICENSE",
   "authors": [{ "name": "samsamsamsam" }],
-  "compatibility": { "minimum": "12", "verified": "12", "maximum": "12" },
+  "compatibility": { "minimum": "13", "verified": "13.351", "maximum": "13" },
   "relationships": {
     "systems": [{ "id": "cyberpunk-red-core", "type": "system", "compatibility": { "minimum": "v0.92.4" } }],
     "conflicts": [{

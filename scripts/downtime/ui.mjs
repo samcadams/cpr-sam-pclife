@@ -416,7 +416,7 @@ async function likelyDialog(block, { editable }) {
       { action: "delete", label: loc("PCLIFE.downtime.remove"), icon: "fa-solid fa-trash", callback: () => { choice = "delete"; return "delete"; } },
       { action: "mission", label: loc("PCLIFE.downtime.likely.makeMission"), icon: "fa-solid fa-crosshairs", callback: () => { choice = "mission"; return "mission"; } },
       ...(editable ? [{ action: "ok", label: loc("PCLIFE.save"), icon: "fa-solid fa-floppy-disk", default: true,
-        callback: (event, button) => new FormDataExtended(button.form).object }] : [])
+        callback: (event, button) => new foundry.applications.ux.FormDataExtended(button.form).object }] : [])
     ]
   });
   if ( choice === "delete" ) return false;

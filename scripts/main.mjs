@@ -85,7 +85,7 @@ Hooks.once("init", () => {
   registerReputationSetting(redraw);
   registerUpkeepHooks();
   registerWorkshopHooks((actor, tab) => PCLifeApp.open(actor, tab));
-  loadTemplates({
+  foundry.applications.handlebars.loadTemplates({
     "cpr-sam-pclife.reputation": `modules/${MODULE_ID}/templates/reputation.hbs`,
     "cpr-sam-pclife.upkeep": `modules/${MODULE_ID}/templates/upkeep.hbs`,
     "cpr-sam-pclife.lifestyle": `modules/${MODULE_ID}/templates/lifestyle/section.hbs`,
@@ -216,13 +216,14 @@ Hooks.once("ready", async () => {
   if (rule("upkeep")) upkeepSwitchedOn();
 });
 
-Hooks.on("getActorSheetHeaderButtons", (sheet, buttons) => {
+// The system and Sam's CPR Sheet both use ActorSheetV2, whose header buttons sit in the window's controls menu.
+Hooks.on("getHeaderControlsActorSheetV2", (sheet, controls) => {
   const actor = sheet.actor;
   if (actor?.type !== "character" || !actor.testUserPermission(game.user, "OBSERVER")) return;
   const panels = game.modules.get(MODULE_ID).api.panels;
   for (const b of HEADER_BUTTONS) {
     if (!panels[b.panel]?.available(actor)) continue;
-    buttons.unshift({ label: b.label, class: b.class, icon: b.icon, onclick: () => PCLifeApp.open(actor, b.panel) });
+    controls.unshift({ label: b.label, action: b.class, icon: b.icon, onClick: () => PCLifeApp.open(actor, b.panel) });
   }
 });
 

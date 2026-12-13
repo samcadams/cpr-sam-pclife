@@ -118,7 +118,7 @@ export async function presetsDialog() {
     },
     ok: {
       label: loc("PCLIFE.save"), icon: "fa-solid fa-floppy-disk",
-      callback: (event, button) => foundry.utils.expandObject(new FormDataExtended(button.form).object)
+      callback: (event, button) => foundry.utils.expandObject(new foundry.applications.ux.FormDataExtended(button.form).object)
     }
   });
   if ( !data ) return;

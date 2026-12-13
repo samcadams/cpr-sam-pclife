@@ -96,7 +96,7 @@ export async function chargeAndPost({ title, month, reason, columns, lines, note
 
   await ChatMessage.implementation.create({
     speaker: { alias: title },
-    content: await renderTemplate(`modules/${MODULE_ID}/templates/chat/bill.hbs`, {
+    content: await foundry.applications.handlebars.renderTemplate(`modules/${MODULE_ID}/templates/chat/bill.hbs`, {
       title, month, grand: formatNumber(grand), notes,
       how: loc(`PCLIFE.bill.${!results.some(r => r.invoiced) ? "chatDeduct" : (fallback.length ? "chatMixed" : "chatInvoice")}`),
       columns: columns.map(c => BILL_COLUMNS[c]),
@@ -131,7 +131,7 @@ export async function billReviewDialog({ title, note, columns, lines }) {
     modal: true,
     ok: {
       label: loc("PCLIFE.bill.send"), icon: "fa-solid fa-paper-plane",
-      callback: (event, button) => new FormDataExtended(button.form).object
+      callback: (event, button) => new foundry.applications.ux.FormDataExtended(button.form).object
     },
     content: `
       <div class="form-group">

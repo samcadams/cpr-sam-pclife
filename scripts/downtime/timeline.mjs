@@ -582,7 +582,7 @@ export async function blockDialog(block, { actor = null } = {}) {
       ...(block.group ? [] : [{ action: "repeat", label: loc("PCLIFE.downtime.repeat"), icon: "fa-solid fa-repeat",
         callback: () => { choice = "repeat"; return "repeat"; } }]),
       { action: "ok", label: loc("PCLIFE.save"), icon: "fa-solid fa-floppy-disk", default: true,
-        callback: (event, button) => new FormDataExtended(button.form).object }
+        callback: (event, button) => new foundry.applications.ux.FormDataExtended(button.form).object }
     ]
   });
   if ( choice === "delete" ) return false;

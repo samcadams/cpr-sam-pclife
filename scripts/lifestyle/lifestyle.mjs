@@ -375,7 +375,7 @@ function petCard(pet, presets) {
 
 /** Pet portrait: drop an Actor (links it, takes its image and, if unnamed, its name) or an image from the file browser. */
 async function onPetDrop(actor, id, event) {
-  const data = TextEditor.getDragEventData(event);
+  const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
   if ( data.type === "Actor" ) {
     const dropped = await fromUuid(data.uuid);
     if ( !dropped ) return;
@@ -447,7 +447,7 @@ export function activateLifestyleCards(root) {
         case "addPet": return addPet(actor);
         case "removePet": return confirmRemovePet(actor, petId);
         case "openPet": return fromUuid(pet?.actorUuid).then(a => a?.sheet.render(true));
-        case "petImage": return new FilePicker({
+        case "petImage": return new foundry.applications.apps.FilePicker.implementation({
           type: "image", current: pet?.img ?? "", callback: path => updatePet(actor, petId, { img: path })
         }).render(true);
       }

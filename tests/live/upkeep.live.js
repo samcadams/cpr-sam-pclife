@@ -59,7 +59,7 @@ try {
   check("due state", api.upkeep.status(due)?.state === "due", api.upkeep.status(due)?.state);
 
   // System sheet: header button.
-  const buttons = (sheet) => sheet._getHeaderButtons().map((b) => b.class);
+  const buttons = (sheet) => { const controls = []; Hooks.callAll("getHeaderControlsActorSheetV2", sheet, controls); return controls.map((b) => b.action); };
   check("system sheet button", buttons(sysActor.sheet).includes("cpr-sam-pclife-upkeep-button"), buttons(sysActor.sheet).join());
 
   // PC Life on the Upkeep tab.
@@ -96,10 +96,10 @@ try {
 
   // Skin sheet: same tags on the gear row; pclife's header button hidden.
   const sheet = skinActor.sheet;
-  await sheet._render(true);
+  await sheet.render({ force: true });
   windows.push(sheet);
   await wait(800);
-  const el = () => sheet.element[0];
+  const el = () => sheet.element;
   const skinTags = () => [...el().querySelectorAll(`.cprlab-gear-row[data-item-id="${due.id}"] .cprlab-uk-col i`)].map(ukClasses);
   const appTags = [...row(due).querySelectorAll(".uk-tags span")].map(ukClasses);
   check("skin gear tags", skinTags().length > 0, "no tags on the skin row");
@@ -114,7 +114,7 @@ try {
       <div class="uk-penalty uk-inspect"><div class="uk-gm"></div><p class="uk-wait">waiting</p></div></div>`
   });
   await wait(800);
-  const cardEl = () => ui.chat.element[0].querySelector(`[data-message-id="${card.id}"]`);
+  const cardEl = () => ui.chat.element.querySelector(`[data-message-id="${card.id}"]`);
   const fine = cardEl()?.querySelector(".uk-gm [data-cprhq-inspect=fine]");
   check("old card GM buttons", !!fine && !!cardEl()?.querySelector(".uk-gm [data-cprhq-inspect=found]"), cardEl()?.innerHTML.slice(0, 300));
   fine?.click();

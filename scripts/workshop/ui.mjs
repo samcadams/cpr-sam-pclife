@@ -344,7 +344,7 @@ export function activateWorkshop(root, ui, rerender) {
       case "unlinkItem": return project && linkItem(actor, project.id, null);
       case "showImage": {
         const src = button.dataset.src;
-        return src && new ImagePopout(src, { title: button.dataset.title ?? "" }).render(true);
+        return src && new foundry.applications.apps.ImagePopout(src, { title: button.dataset.title ?? "" }).render(true);
       }
     }
   });
@@ -385,7 +385,7 @@ export function activateWorkshop(root, ui, rerender) {
       event.stopPropagation();
       el.classList.remove("drag-over");
       panel.classList.remove("ws-dragging");
-      const data = TextEditor.getDragEventData(event);
+      const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
       await onDrop(data);
     });
   };

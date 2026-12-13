@@ -141,7 +141,7 @@ export function activateReputation(root, actor) {
       event.preventDefault();
       event.stopPropagation();
       drop.classList.remove("drop-target");
-      const prefill = await prefillFromDrop(TextEditor.getDragEventData(event));
+      const prefill = await prefillFromDrop(foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
       if (prefill) openAdd(actor, prefill);
     });
   }
@@ -316,7 +316,7 @@ class ReputationEntityApp extends RepApp {
   }
 
   static #pickImage() {
-    const Picker = foundry.applications?.apps?.FilePicker?.implementation ?? FilePicker;
+    const Picker = foundry.applications.apps.FilePicker.implementation;
     new Picker({
       type: "image",
       current: this.entity?.img,
@@ -465,7 +465,7 @@ class ReputationAddApp extends RepApp {
     el.addEventListener("dragover", (event) => event.preventDefault());
     el.addEventListener("drop", async (event) => {
       event.preventDefault();
-      const prefill = await prefillFromDrop(TextEditor.getDragEventData(event));
+      const prefill = await prefillFromDrop(foundry.applications.ux.TextEditor.implementation.getDragEventData(event));
       if (!prefill) return;
       const existing = Object.values(store()).find((e) => e.uuid === prefill.uuid);
       if (existing) {
@@ -500,7 +500,7 @@ class ReputationAddApp extends RepApp {
   }
 
   static #pickImage() {
-    const Picker = foundry.applications?.apps?.FilePicker?.implementation ?? FilePicker;
+    const Picker = foundry.applications.apps.FilePicker.implementation;
     new Picker({
       type: "image",
       current: this.form.img,

@@ -17,11 +17,11 @@ const waiting = new Map();
 
 async function uploadImage(dataUrl, name) {
   const dir = IMAGE_DIR();
-  try { await FilePicker.createDirectory("data", dir, {}); }
+  try { await foundry.applications.apps.FilePicker.implementation.createDirectory("data", dir, {}); }
   catch(err) { /* Already there. */ }
   const blob = await (await fetch(dataUrl)).blob();
   const file = new File([blob], name, { type: blob.type });
-  const result = await FilePicker.upload("data", dir, file, {}, { notify: false });
+  const result = await foundry.applications.apps.FilePicker.implementation.upload("data", dir, file, {}, { notify: false });
   return result?.path ?? null;
 }
 
