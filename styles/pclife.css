@@ -73,3 +73,10 @@ html .application.cpr-pclife a { color: inherit; }
 .application.cpr-pclife-window .cpr-pclife-empty { color: var(--sk-muted); font-style: italic; }
 /* The Rep block's own buttons (the skin styles its pills on the sheet). */
 .application.cpr-pclife .cprlab-rep-head .cprlab-pill { margin-left: 0; }
+/* Table rules (Configure Settings menu): core caps the window at the viewport and clips its content, so the
+   sections scroll here and the Save footer stays visible. */
+.application.cpr-sam-pclife-table-rules .cpr-sam-pclife-table-rules-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
