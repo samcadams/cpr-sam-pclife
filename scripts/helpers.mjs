@@ -5,12 +5,14 @@
  */
 
 const SC_ID = "foundryvtt-simple-calendar";
+/** Simple Calendar Reborn: the Foundry 13 fork, same API. */
+const SC_REBORN_ID = "foundryvtt-simple-calendar-reborn";
 
 /** Simple Calendar's hook when the date or time changes. */
 export const SC_DATE_HOOK = "simple-calendar-date-time-change";
 
 export function calendarActive() {
-  return !!(game.modules.get(SC_ID)?.active && globalThis.SimpleCalendar?.api);
+  return !!([SC_ID, SC_REBORN_ID].some(id => game.modules.get(id)?.active) && globalThis.SimpleCalendar?.api);
 }
 
 /** Current Simple Calendar timestamp (seconds), or null. */
