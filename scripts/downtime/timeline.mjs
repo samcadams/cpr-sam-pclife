@@ -1,4 +1,4 @@
-import { HOURS, activities, activity, blockSpec, blocksFor, availability, dayLabel, isMissing, isMaintenance, reorderActivities, nowHour } from "./model.mjs";
+import { HOURS, activities, activity, blockSpec, blocksFor, bankFor, availability, dayLabel, isMissing, isMaintenance, reorderActivities, nowHour } from "./model.mjs";
 import { spanOf, clipBlocks, interruptedIds, fitsSpanAndMission, overlapIds } from "./hours.mjs";
 import { upkeepStatus, needingUpkeep } from "../upkeep.mjs";
 import { hqTrainingSlots } from "./hq.mjs";
@@ -73,17 +73,21 @@ function segmentsFor(blocks, days, { locked = false, raw = null, interrupted = n
   return rows;
 }
 
-/** Hours an activity takes in all (every day of a multi-day one); with types, the shortest type. */
+/** Hours an activity takes in all (every day of a multi-day one); with types, the shortest type; banked, its shortest block. */
 function totalHours(def) {
   if ( def.variants?.length ) return Math.min(...def.variants.map(v => v.hours ?? 1));
+  const bank = bankFor(def);
+  if ( bank ) return bank.min;
   return (def.hours ?? 1) * Math.max(1, def.days ?? 1);
 }
 
 /** Palette tooltip: length, cost, requirements and the activity's description. */
 function paletteTip(def, why) {
   const days = Math.max(1, def.days ?? 1);
+  const bank = def.variants?.length ? null : bankFor(def);
   const lines = [`<strong>${esc(def.name)}</strong>`];
   if ( def.variants?.length ) lines.push(loc("PCLIFE.downtime.hintVariants"));
+  else if ( bank ) lines.push(game.i18n.format("PCLIFE.downtime.hintBanked", { min: bank.min, threshold: bank.threshold }));
   else if ( days > 1 ) lines.push(game.i18n.format("PCLIFE.downtime.hintMulti", { h: def.hours, d: days }));
   else lines.push(game.i18n.format("PCLIFE.downtime.hintHours", { h: def.hours ?? 1 }));
   if ( def.cost ) lines.push(`<i class="fa-solid fa-coins"></i> ${esc(def.cost)}`);
@@ -319,6 +323,17 @@ export function activateTimeline(root, { save, edit }) {
 
   // Palette -> drop on a day, previewing the block's size while dragging.
   let dragging = null;
+  // The preview redraws at most once a frame, and only when the hour under the pointer changes. Firefox fires
+  // dragover for every mouse report; redrawing on each one backed the page up, so the preview and the pill trailed.
+  let dragPoint = null;
+  let dragFrame = null;
+  let ghostAt = null;
+  const resetPreview = () => {
+    if ( dragFrame ) cancelAnimationFrame(dragFrame);
+    dragFrame = null;
+    ghostAt = null;
+    clearGhost();
+  };
   for ( const chip of root.querySelectorAll(".dt-palette [data-activity][draggable=true]") ) {
     chip.addEventListener("dragstart", event => {
       if ( !dragging ) hold();
@@ -330,13 +345,9 @@ export function activateTimeline(root, { save, edit }) {
     chip.addEventListener("dragend", () => {
       if ( dragging ) release();
       dragging = null;
-      clearGhost();
+      resetPreview();
     });
   }
-  const paletteCandidates = event => {
-    const at = hourAt(event);
-    return (dragging && (at !== null)) ? blocksFor(dragging, at) : null;
-  };
   // GM: drop a chip on another chip to reorder the palette (saved for everyone).
   const palette = root.querySelector(".dt-palette[data-reorderable=true]");
   if ( palette ) {
@@ -371,12 +382,20 @@ export function activateTimeline(root, { save, edit }) {
   timeline.addEventListener("dragover", event => {
     if ( !dragging ) return;
     event.preventDefault();
-    game.tooltip.deactivate();
-    const candidates = paletteCandidates(event);
-    if ( candidates ) showGhost(candidates, checkPlacement(candidates, rules()));
+    dragPoint = { clientX: event.clientX, clientY: event.clientY };
+    dragFrame ??= requestAnimationFrame(() => {
+      dragFrame = null;
+      if ( !dragging ) return;
+      const at = hourAt(dragPoint);
+      if ( (at === null) || (at === ghostAt) ) return;
+      ghostAt = at;
+      game.tooltip.deactivate();
+      const candidates = blocksFor(dragging, at);
+      showGhost(candidates, checkPlacement(candidates, rules()));
+    });
   });
   timeline.addEventListener("dragleave", event => {
-    if ( !timeline.contains(event.relatedTarget) ) clearGhost();
+    if ( !timeline.contains(event.relatedTarget) ) resetPreview();
   });
   timeline.addEventListener("drop", async event => {
     const data = event.dataTransfer.getData("text/plain");
@@ -386,7 +405,7 @@ export function activateTimeline(root, { save, edit }) {
     const at = hourAt(event);
     if ( dragging ) release();
     dragging = null;
-    clearGhost();
+    resetPreview();
     if ( !def || (at === null) ) return;
     // Activities with types (Medical Treatment, Cyberware): pick one first; it sets the length.
     let variant = null;
@@ -562,7 +581,7 @@ export async function blockDialog(block, { actor = null } = {}) {
       ${block.group ? `<p class="hint">${loc("PCLIFE.downtime.groupHint")}</p>` : ""}`,
     rejectClose: false,
     modal: true,
-    render: (event, element) => {
+    render: (event, { element }) => {
       // Picking another type shows its rules and resets the length to it.
       element.querySelector("select[name=variant]")?.addEventListener("change", ev => {
         const next = blockSpec({ ...block, variant: ev.target.value });
@@ -660,7 +679,7 @@ export async function variantDialog(def) {
         </button>`).join("")}</div>`,
     rejectClose: false,
     modal: true,
-    render: (event, element) => {
+    render: (event, { element }) => {
       element.querySelector(".dt-variants").addEventListener("click", ev => {
         const button = ev.target.closest("[data-variant]");
         if ( !button ) return;

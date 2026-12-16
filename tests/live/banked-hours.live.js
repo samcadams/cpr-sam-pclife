@@ -30,7 +30,9 @@ try {
   const spec = model.blockSpec({ activity: "hustle" });
   check("rule on: Hustle flexible from 2h, bank 80h", spec.flexible && spec.minHours === 2 && spec.banked?.threshold === 80, JSON.stringify(spec.banked));
   const placed = model.blocksFor(model.activity("hustle"), 8);
-  check("rule on: 5 day blocks, no group", placed.length === 5 && placed.every((b) => !("group" in b)), JSON.stringify(placed));
+  check("rule on: one 2h block, no group", placed.length === 1 && placed[0].length === 2 && placed[0].start === 8 && !("group" in placed[0]), JSON.stringify(placed));
+  const therapyPlaced = model.blocksFor(model.activity("therapy"), 8);
+  check("rule on: therapy places one 2h block too", therapyPlaced.length === 1 && therapyPlaced[0].length === 2, JSON.stringify(therapyPlaced));
 
   const actor = game.actors.getName(`${prefix}T402 Banked`) ?? await Actor.create({ name: `${prefix}T402 Banked`, type: "character" });
   await actor.update({ [`flags.${MODULE_ID}.-=banks`]: null, [`flags.${MODULE_ID}.-=downtimeHistory`]: null });

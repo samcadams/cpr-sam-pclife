@@ -407,7 +407,7 @@ export async function projectDialog(actor, project = null) {
       ${projectForm(actor, base, { locked: !!project })}`,
     rejectClose: false,
     modal: true,
-    render: (event, element) => { read = wireForm(element, actor, base, { gm: false }); },
+    render: (event, { element }) => { read = wireForm(element, actor, base, { gm: false }); },
     buttons: [
       { action: "cancel", label: loc("Cancel"), icon: "fa-solid fa-xmark" },
       { action: "ok", label: loc("PCLIFE.workshop.submit"), icon: "fa-solid fa-paper-plane", default: true, callback: () => read() }
@@ -435,7 +435,7 @@ export async function reviewDialog(actor, project) {
     content: projectForm(actor, project, { gm: true, locked: true }),
     rejectClose: false,
     modal: true,
-    render: (event, element) => { read = wireForm(element, actor, project, { gm: true }); },
+    render: (event, { element }) => { read = wireForm(element, actor, project, { gm: true }); },
     buttons
   });
   return (result && typeof result === "object") ? result : null;

@@ -536,7 +536,7 @@ async function endDialog(startAt, endAt) {
       <div class="row-actions dt-end-quick">${quick.map(([id, , label]) => `<button type="button" class="btn-sm" data-end="${id}">${loc(label)}</button>`).join("")}</div>
       <p class="hint dt-end-length"></p>`,
     rejectClose: false, modal: true,
-    render: (event, element) => {
+    render: (event, { element }) => {
       const form = element.querySelector("form") ?? element;
       const day = form.querySelector("[name=day]");
       const hour = form.querySelector("[name=hour]");

@@ -244,16 +244,18 @@ export function isFlexible(def) {
 /**
  * Blocks to place for an activity starting at `start`: one block, or one per day; 24h a day is one long block.
  * With a variant, its hours (one day). Without one, the activity's own hours (e.g. a drag preview before picking).
+ * Banked (rule on): one block of the bank's shortest length, stretched hour by hour like any flexible activity.
  */
 export function blocksFor(def, start, { variant = null } = {}) {
   const v = variant ? (def.variants?.find(x => x.id === variant) ?? null) : null;
+  const bank = v ? null : bankFor(def);
+  if ( bank ) return [{ activity: def.id, id: foundry.utils.randomID(), start, length: bank.min }];
   const hours = v?.hours ?? def.hours ?? 1;
   const days = v ? 1 : Math.max(1, def.days ?? 1);
   const base = { activity: def.id, ...(v ? { variant: v.id } : {}) };
   if ( (days === 1) || (hours >= HOURS) ) return [{ ...base, id: foundry.utils.randomID(), start, length: hours * days }];
-  // Banked: one block a day still, but each stands alone (moved, resized and cut on its own).
-  const group = (!v && bankFor(def)) ? {} : { group: foundry.utils.randomID() };
-  return Array.from({ length: days }, (_, i) => ({ ...base, id: foundry.utils.randomID(), start: start + (i * HOURS), length: hours, ...group }));
+  const group = foundry.utils.randomID();
+  return Array.from({ length: days }, (_, i) => ({ ...base, id: foundry.utils.randomID(), start: start + (i * HOURS), length: hours, group }));
 }
 
 /** Is this app on the character's Agent? No cpr-sam-agent, or an app it doesn't know (pool.has throws): no. */

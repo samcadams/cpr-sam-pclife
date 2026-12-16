@@ -120,7 +120,7 @@ export async function activitiesDialog() {
       </div>`,
     rejectClose: false,
     modal: true,
-    render: (event, element) => {
+    render: (event, { element }) => {
       const list = element.querySelector(".act-list");
       element.addEventListener("click", ev => {
         const button = ev.target.closest("button[data-act]");

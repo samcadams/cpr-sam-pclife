@@ -107,7 +107,7 @@ export async function presetsDialog() {
       <button type="button" class="preset-add"><i class="fa-solid fa-plus"></i> ${loc("PCLIFE.lifestyle.addPreset")}</button>`,
     rejectClose: false,
     modal: true,
-    render: (event, element) => {
+    render: (event, { element }) => {
       const list = element.querySelector(".preset-list");
       let next = custom.length;
       element.querySelector(".preset-add").addEventListener("click", () => {

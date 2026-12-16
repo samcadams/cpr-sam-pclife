@@ -34,7 +34,11 @@ import {
 
 /** Redraw what a rule or a shared setting can change: PC Life windows, the Downtime window and character sheets. */
 const redraw = foundry.utils.debounce(() => {
-  for (const app of foundry.applications.instances.values()) if (app instanceof PCLifeApp && app.rendered) app.render();
+  for (const app of foundry.applications.instances.values()) {
+    if (app instanceof PCLifeApp && app.rendered) app.render();
+    // Foundry 13: CPR's sheets (and Sam's CPR Sheet) are ApplicationV2, which ui.windows doesn't list.
+    else if (app instanceof foundry.applications.sheets.ActorSheetV2 && app.actor?.type === "character" && app.rendered) app.render();
+  }
   renderDowntimeApp();
   for (const app of Object.values(ui.windows)) {
     if (app instanceof ActorSheet && app.actor?.type === "character" && app.rendered) app.render(false);

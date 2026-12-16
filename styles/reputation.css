@@ -1,5 +1,5 @@
 /* Reputation (T290; moved from cpr-sheet-skin in T301). The Reputation block (.cprlab-rep) on Sam's CPR
- * Sheet's Life tab (.app.cprlab) and in the PC Life window, and pclife's windows (.application.cpr-pclife:
+ * Sheet's Life tab (.application.cprlab) and in the PC Life window, and pclife's windows (.application.cpr-pclife:
  * person/faction, Add, PC Life), coloured through the skin's --sk-* tokens (pclife.css sets defaults).
  * Standings run -10..+10 (Sam, 2026-11-09) and have no words, only colours: fixed in both themes, by band
  * ([data-rep-tier] -3..3 = -7 or less, -4..-6, -1..-3, 0, 1..3, 4..6, 7 or more; tier() in reputation.mjs),
@@ -7,15 +7,15 @@
 
 /* ------------------------------------------------------- Standing colours */
 
-:is(.app.cprlab, .cpr-pclife) [data-rep-tier] { --rep: var(--sk-muted); --rep-fg: var(--sk-muted); }
-:is(.app.cprlab, .cpr-pclife) [data-rep-tier="-3"] { --rep: #e5484d; --rep-fg: #ff7b84; }
-:is(.app.cprlab, .cpr-pclife) [data-rep-tier="-2"] { --rep: #f08a3c; --rep-fg: #f59a5a; }
-:is(.app.cprlab, .cpr-pclife) [data-rep-tier="-1"] { --rep: #d6b994; --rep-fg: #d6b994; }
-:is(.app.cprlab, .cpr-pclife) [data-rep-tier="1"] { --rep: #a6dcbd; --rep-fg: #a6dcbd; }
-:is(.app.cprlab, .cpr-pclife) [data-rep-tier="2"] { --rep: #4fd18b; --rep-fg: #4fd18b; }
-:is(.app.cprlab, .cpr-pclife) [data-rep-tier="3"] { --rep: #2fb36c; --rep-fg: #6fe3a5; }
+:is(.application.cprlab, .cpr-pclife) [data-rep-tier] { --rep: var(--sk-muted); --rep-fg: var(--sk-muted); }
+:is(.application.cprlab, .cpr-pclife) [data-rep-tier="-3"] { --rep: #e5484d; --rep-fg: #ff7b84; }
+:is(.application.cprlab, .cpr-pclife) [data-rep-tier="-2"] { --rep: #f08a3c; --rep-fg: #f59a5a; }
+:is(.application.cprlab, .cpr-pclife) [data-rep-tier="-1"] { --rep: #d6b994; --rep-fg: #d6b994; }
+:is(.application.cprlab, .cpr-pclife) [data-rep-tier="1"] { --rep: #a6dcbd; --rep-fg: #a6dcbd; }
+:is(.application.cprlab, .cpr-pclife) [data-rep-tier="2"] { --rep: #4fd18b; --rep-fg: #4fd18b; }
+:is(.application.cprlab, .cpr-pclife) [data-rep-tier="3"] { --rep: #2fb36c; --rep-fg: #6fe3a5; }
 
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-standing {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-standing {
   display: inline-block;
   min-width: 1.8rem;
   padding: 0 0.4rem;
@@ -28,16 +28,16 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-standing[data-rep-tier="3"] {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-standing[data-rep-tier="3"] {
   background: var(--rep);
   color: var(--sk-bg);
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-standing.big {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-standing.big {
   font-size: 0.95rem;
   padding: 0 0.55rem;
 }
 
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-portrait {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-portrait {
   width: 2.2rem;
   height: 2.2rem;
   flex: none;
@@ -47,20 +47,20 @@
   border-radius: 50%;
   background: var(--sk-panel-2);
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-portrait.faction { border-radius: var(--sk-radius); }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-portrait.large { width: 4.6rem; height: 4.6rem; }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-empty,
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-hint {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-portrait.faction { border-radius: var(--sk-radius); }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-portrait.large { width: 4.6rem; height: 4.6rem; }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-empty,
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-hint {
   color: var(--sk-muted);
   font-size: 0.8rem;
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-empty { font-style: italic; margin: 0; }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-empty { font-style: italic; margin: 0; }
 
 /* ------------------------------------------------------- Life tab block */
 
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep { margin-bottom: 0.8rem; }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep { margin-bottom: 0.8rem; }
 /* Same heading as Lifepath and Lifestyle & Housing (lab-life.css). */
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-head {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-head {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -77,22 +77,22 @@
   text-transform: uppercase;
   text-shadow: none;
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-head > span { margin-right: auto; }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-head .cprlab-pill {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-head > span { margin-right: auto; }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-head .cprlab-pill {
   text-transform: none;
   letter-spacing: normal;
   font-weight: 400;
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-body {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-body {
   display: grid;
   grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.6fr);
   gap: 0.6rem;
   align-items: start;
 }
 @container (max-width: 44rem) {
-  :is(.app.cprlab, .cpr-pclife) .cprlab-rep-body { grid-template-columns: minmax(0, 1fr); }
+  :is(.application.cprlab, .cpr-pclife) .cprlab-rep-body { grid-template-columns: minmax(0, 1fr); }
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-card {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-card {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -102,18 +102,18 @@
   border-radius: var(--sk-radius);
   background: var(--sk-panel);
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-value b { font-size: 1.9rem; line-height: 1; color: var(--sk-accent); }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-value small { color: var(--sk-muted); }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-pips { flex: 1; display: flex; gap: 3px; }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-pip {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-value b { font-size: 1.9rem; line-height: 1; color: var(--sk-accent); }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-value small { color: var(--sk-muted); }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-pips { flex: 1; display: flex; gap: 3px; }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-pip {
   width: 0.7rem;
   height: 0.7rem;
   border: 1px solid var(--sk-muted);
   transform: skewX(-15deg);
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-pip.on { background: var(--sk-accent); border-color: var(--sk-accent); }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-facedown {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-pip.on { background: var(--sk-accent); border-color: var(--sk-accent); }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-facedown {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -124,28 +124,28 @@
   white-space: nowrap;
   margin-left: auto; /* right-aligned when it wraps under the pips in a narrow card */
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-facedown:hover { border-color: var(--sk-accent); color: var(--sk-fg); }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-ledger {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-facedown:hover { border-color: var(--sk-accent); color: var(--sk-fg); }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-ledger {
   list-style: none;
   margin: 0;
   padding: 0;
   border-top: 1px solid var(--sk-line);
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-ledger li {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-ledger li {
   display: flex;
   flex-direction: column;
   padding: 0.2rem 0;
   border-bottom: 1px solid var(--sk-line);
   font-size: 0.82rem;
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-ledger li small { color: var(--sk-muted); }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-people {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-ledger li small { color: var(--sk-muted); }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-people {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
   gap: 0.4rem;
   align-content: start;
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-tile {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-tile {
   position: relative;
   display: flex;
   align-items: center;
@@ -158,18 +158,18 @@
   background: var(--sk-panel);
   cursor: pointer;
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-tile:hover { border-color: var(--sk-accent); border-left-color: var(--rep); }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-tile.is-hidden { border-style: dashed; border-left-style: solid; opacity: 0.7; }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-tile-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-tile-text strong {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-tile:hover { border-color: var(--sk-accent); border-left-color: var(--rep); }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-tile.is-hidden { border-style: dashed; border-left-style: solid; opacity: 0.7; }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-tile-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-tile-text strong {
   font-weight: 500;
   font-size: 0.85rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-tile-text .cprlab-rep-standing { align-self: flex-start; }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-flags {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-tile-text .cprlab-rep-standing { align-self: flex-start; }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-flags {
   position: absolute;
   top: 0.2rem;
   right: 0.35rem;
@@ -178,7 +178,7 @@
   color: var(--sk-muted);
   font-size: 0.68rem;
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-drop {
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-drop {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -191,7 +191,7 @@
   font-size: 0.78rem;
   text-align: center;
 }
-:is(.app.cprlab, .cpr-pclife) .cprlab-rep-drop.drop-target { border-color: var(--sk-accent); color: var(--sk-accent); }
+:is(.application.cprlab, .cpr-pclife) .cprlab-rep-drop.drop-target { border-color: var(--sk-accent); color: var(--sk-accent); }
 
 /* ------------------------------------------------------------- Windows */
 

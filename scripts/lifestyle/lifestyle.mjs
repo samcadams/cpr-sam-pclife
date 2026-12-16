@@ -354,7 +354,7 @@ async function chooseTemplate(current) {
     content: `<ul class="ls-template-list">${rows}</ul>`,
     buttons: [{ action: "cancel", label: loc("Cancel"), icon: "fa-solid fa-xmark" }],
     rejectClose: false,
-    render: (event, element) => element.querySelector(".ls-template-list").addEventListener("click", ev => {
+    render: (event, { element }) => element.querySelector(".ls-template-list").addEventListener("click", ev => {
       const row = ev.target.closest("[data-preset]");
       if ( !row ) return;
       chosen = presets.find(p => p.id === row.dataset.preset) ?? null;
